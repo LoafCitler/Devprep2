@@ -1,0 +1,2187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevPrep — Code. Compete. Build. Together.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Navigation Bar -->
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a href="#home" class="brand" id="brand-home" aria-label="DevPrep Home">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 18 22 12 16 6"></polyline>
+            <polyline points="8 6 2 12 8 18"></polyline>
+          </svg>
+        </span>
+        <span class="brand-name">DevPrep</span>
+      </a>
+
+      <!-- Desktop Navigation Links -->
+      <nav class="desktop-nav" aria-label="Primary Navigation">
+        <button type="button" class="nav-link" data-nav="features">Features</button>
+        <button type="button" class="nav-link" data-nav="skillpath">SkillPath AI</button>
+        <button type="button" class="nav-link" data-nav="arena">Coding Arena</button>
+        <button type="button" class="nav-link" data-nav="opportunities">Opportunities</button>
+        <button type="button" class="nav-link" data-nav="teamforge">TeamForge</button>
+      </nav>
+
+      <!-- Desktop Right Actions -->
+      <div class="header-actions" id="header-actions">
+        <span class="free-status-pill hidden" id="free-status-pill">
+          <span class="status-dot"></span>
+          <span id="status-pill-text">Free Access Active</span>
+        </span>
+        <button type="button" class="btn-login-link" id="nav-login-btn">Log in</button>
+        <button type="button" class="btn-primary-nav" id="nav-get-started-btn">
+          Get Started Free <span aria-hidden="true">&rarr;</span>
+        </button>
+        <button type="button" class="btn-outline-sm hidden" id="nav-logout-btn">Reset / Lock</button>
+      </div>
+
+      <!-- Mobile Hamburger Button -->
+      <button
+        type="button"
+        class="mobile-menu-toggle"
+        id="mobile-menu-toggle"
+        aria-label="Open menu"
+        aria-expanded="false"
+      >
+        <svg class="icon-menu" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <svg class="icon-close hidden" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div class="mobile-drawer hidden" id="mobile-drawer">
+      <div class="container mobile-drawer-inner">
+        <div class="mobile-free-banner hidden" id="mobile-free-banner">
+          <span class="status-dot"></span>
+          <span id="mobile-status-text">Free Access Active</span>
+        </div>
+        <nav class="mobile-nav-list" aria-label="Mobile Navigation">
+          <button type="button" class="mobile-nav-link" data-nav="features">Features</button>
+          <button type="button" class="mobile-nav-link" data-nav="skillpath">SkillPath AI</button>
+          <button type="button" class="mobile-nav-link" data-nav="arena">Coding Arena</button>
+          <button type="button" class="mobile-nav-link" data-nav="opportunities">Opportunities</button>
+          <button type="button" class="mobile-nav-link" data-nav="teamforge">TeamForge</button>
+        </nav>
+        <div class="mobile-drawer-actions">
+          <button type="button" class="btn-mobile-login" id="mobile-login-btn">Log in</button>
+          <button type="button" class="btn-primary-nav btn-mobile-cta" id="mobile-get-started-btn">
+            Get Started Free <span aria-hidden="true">&rarr;</span>
+          </button>
+          <button type="button" class="btn-outline-sm btn-mobile-logout hidden" id="mobile-logout-btn">
+            Lock / Sign Out
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Top Popup Message (Shown when clicking SkillPath AI, Coding Arena, Opportunities, or TeamForge while locked) -->
+  <div class="top-popup-wrap hidden" id="top-login-popup" role="alert" aria-live="polite">
+    <div class="top-popup-card">
+      <div class="top-popup-left">
+        <span class="top-popup-icon" aria-hidden="true">&#128274;</span>
+        <div class="top-popup-text">
+          <strong id="top-popup-title">Login first</strong>
+          <p id="top-popup-desc">Please login first to open this section, or click Get Started Free.</p>
+        </div>
+      </div>
+      <div class="top-popup-actions">
+        <button type="button" class="btn-popup-login" id="popup-login-btn">Log in</button>
+        <button type="button" class="btn-popup-free" id="popup-free-btn">Get Started Free</button>
+        <button type="button" class="btn-popup-close" id="popup-close-btn" aria-label="Close message">&times;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-banner hidden" id="toast-banner" role="status" aria-live="polite">
+    <span class="toast-icon" aria-hidden="true">&#10024;</span>
+    <span id="toast-message">Free access enabled!</span>
+  </div>
+
+  <!-- MAIN VIEWPORT -->
+  <main id="app-main">
+    <!-- ==================== 1. HOME PAGE VIEW (Exact Design Match) ==================== -->
+    <section class="view-section active-view" id="view-home">
+      <div class="hero-backdrop">
+        <div class="container hero-grid">
+          <!-- Left Hero Copy -->
+          <div class="hero-content">
+            <div class="hero-pill">
+              <span class="pill-sparkle" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2L14.3 9.7L22 12L14.3 14.3L12 22L9.7 14.3L2 12L9.7 9.7L12 2Z" />
+                </svg>
+              </span>
+              <span>DevPrep 2.0 &bull; AI-Powered Student Developer Platform</span>
+            </div>
+
+            <h1 class="hero-title">
+              Code. Compete.<br />
+              Build. <span class="title-accent">Together.</span>
+            </h1>
+
+            <p class="hero-subtitle">
+              Your all-in-one AI-powered launchpad for personalized learning roadmaps, DSA practice, hackathons, and developer teams.
+            </p>
+
+            <div class="hero-cta-row">
+              <button type="button" class="btn-hero-primary" id="hero-start-btn">
+                Start Your Dev Journey <span aria-hidden="true">&rarr;</span>
+              </button>
+              <button type="button" class="btn-hero-secondary" id="hero-opportunities-btn">
+                Explore Opportunities
+              </button>
+            </div>
+
+            <p class="hero-footnote">Free for students &bull; No credit card required</p>
+          </div>
+
+          <!-- Right Hero Interactive App Mockup -->
+          <div class="hero-mockup-wrap">
+            <div class="dot-grid dot-grid-tl" aria-hidden="true"></div>
+            <div class="dot-grid dot-grid-br" aria-hidden="true"></div>
+
+            <div class="browser-window" aria-label="DevPrep Dashboard Preview">
+              <!-- macOS Window Chrome -->
+              <div class="browser-chrome">
+                <div class="window-dots">
+                  <span class="dot red"></span>
+                  <span class="dot yellow"></span>
+                  <span class="dot green"></span>
+                </div>
+                <div class="window-nav-arrows" aria-hidden="true">
+                  <span>&lsaquo;</span>
+                  <span>&rsaquo;</span>
+                </div>
+                <div class="window-address">devprep.com/dashboard</div>
+                <div class="window-tools" aria-hidden="true">
+                  <span>&#8635;</span>
+                </div>
+              </div>
+
+              <!-- App Inside Browser -->
+              <div class="mock-app">
+                <!-- App Sidebar -->
+                <aside class="mock-sidebar">
+                  <div class="mock-brand">
+                    <span class="mock-brand-icon">&lt;/&gt;</span>
+                    <span>DevPrep</span>
+                  </div>
+
+                  <ul class="mock-nav">
+                    <li class="active">
+                      <span class="m-ico">&#8962;</span> Home
+                    </li>
+                    <li><span class="m-ico">&#9733;</span> SkillPath AI</li>
+                    <li><span class="m-ico">&lt;/&gt;</span> Coding Arena</li>
+                    <li><span class="m-ico">&#9873;</span> Opportunities</li>
+                    <li><span class="m-ico">&#9881;</span> TeamForge</li>
+                  </ul>
+
+                  <div class="mock-divider"></div>
+
+                  <ul class="mock-nav secondary">
+                    <li><span class="m-ico">&#9673;</span> My Progress</li>
+                    <li><span class="m-ico">&#9734;</span> Saved</li>
+                    <li>
+                      <span class="m-ico">&#9888;</span> Notifications
+                      <span class="mock-badge-red">1</span>
+                    </li>
+                    <li><span class="m-ico">&#9881;</span> Settings</li>
+                  </ul>
+
+                  <div class="mock-promo-card">
+                    <strong>Build Your Future</strong>
+                    <p>Level up with skills, hackathons &amp; team projects</p>
+                    <span class="mock-promo-btn">View Plans</span>
+                  </div>
+
+                  <div class="mock-user-card">
+                    <span class="mock-avatar">RS</span>
+                    <div>
+                      <strong>Rohan Sharma</strong>
+                      <span>B.Tech CS &bull; Year 3</span>
+                    </div>
+                  </div>
+                </aside>
+
+                <!-- App Main Canvas -->
+                <div class="mock-canvas">
+                  <!-- Top Search Bar -->
+                  <div class="mock-topbar">
+                    <div class="mock-search">
+                      <span>&#128269;</span>
+                      <span>Search for hackathons, internships, coding challenges, or teams...</span>
+                    </div>
+                    <div class="mock-topbar-right">
+                      <span class="mock-icon-btn">&#128276;<i class="tiny-dot"></i></span>
+                      <span class="mock-icon-btn">&#127942;</span>
+                      <span class="mock-top-user">
+                        <span class="mock-avatar sm">RS</span>
+                        <span>Rohan Sharma</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- Dashboard Grid -->
+                  <div class="mock-grid">
+                    <!-- Top-Left: SkillPath AI -->
+                    <div class="mock-card">
+                      <div class="mock-card-head">
+                        <div class="mock-card-title">
+                          <span class="mini-tag-icon purple">&#10022;</span>
+                          <span>SkillPath AI</span>
+                        </div>
+                        <span class="mini-pill purple">Learning Path</span>
+                      </div>
+
+                      <div class="mock-roadmap-flow">
+                        <div class="roadmap-node main-node">
+                          <strong>SkillPath AI</strong>
+                          <span>Personalized learning paths &amp; career tracks</span>
+                        </div>
+                        <div class="roadmap-track">
+                          <div class="track-step done">
+                            <span class="step-dot">&#10003;</span>
+                            <div>
+                              <strong>SkillPath AI</strong>
+                              <span>DSA Foundations</span>
+                            </div>
+                          </div>
+                          <div class="track-line"></div>
+                          <div class="track-step active">
+                            <span class="step-dot">2</span>
+                            <div>
+                              <strong>SkillPath AI</strong>
+                              <span>Graphs &amp; DP</span>
+                            </div>
+                          </div>
+                          <div class="track-line"></div>
+                          <div class="track-step">
+                            <span class="step-dot">3</span>
+                            <div>
+                              <strong>Daily Challenge</strong>
+                              <span>System Design</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Top-Right: Coding Arena -->
+                    <div class="mock-card">
+                      <div class="mock-card-head">
+                        <div class="mock-card-title">
+                          <span class="mini-tag-icon teal">&lt;/&gt;</span>
+                          <span>Coding Arena</span>
+                        </div>
+                        <span class="mini-pill green">Daily Challenge</span>
+                      </div>
+                      <p class="mock-card-sub">Practice DSA, solve algorithmic problems and compete</p>
+
+                      <div class="mock-stats-grid">
+                        <div class="mock-stat">
+                          <span class="stat-ico green">&#10003;</span>
+                          <div>
+                            <strong>3</strong>
+                            <span>Courses Completed</span>
+                          </div>
+                        </div>
+                        <div class="mock-stat">
+                          <span class="stat-ico blue">&#9670;</span>
+                          <div>
+                            <strong>12</strong>
+                            <span>Problems Solved</span>
+                          </div>
+                        </div>
+                        <div class="mock-stat">
+                          <span class="stat-ico purple">&#9878;</span>
+                          <div>
+                            <strong>2</strong>
+                            <span>Active Teams</span>
+                          </div>
+                        </div>
+                        <div class="mock-stat">
+                          <span class="stat-ico amber">&#9733;</span>
+                          <div>
+                            <strong>1</strong>
+                            <span>Hackathons Won</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Bottom-Left: Hackathons -->
+                    <div class="mock-card">
+                      <div class="mock-card-head">
+                        <div class="mock-card-title">
+                          <span class="mini-tag-icon amber">&#127942;</span>
+                          <span>Hackathons</span>
+                        </div>
+                        <span class="mini-link">View All &rsaquo;</span>
+                      </div>
+
+                      <div class="mock-hackathons-row">
+                        <div class="mini-hack-card">
+                          <div class="hack-banner dark">
+                            <span>Smart India<br />Hackathon 2025</span>
+                          </div>
+                          <div class="hack-body">
+                            <strong>Smart India Hackathon 2025</strong>
+                            <div class="hack-tags">
+                              <span>Government</span><span>Online</span>
+                            </div>
+                            <p>Last Date: 25 Oct 2025</p>
+                            <p class="prize">Prize: &#8377;1 Cr+</p>
+                            <span class="hack-btn">View Details</span>
+                          </div>
+                        </div>
+
+                        <div class="mini-hack-card">
+                          <div class="hack-banner blue">
+                            <span>TATA<br />IMAGINE</span>
+                          </div>
+                          <div class="hack-body">
+                            <strong>Tata Imagination Challenge 2025</strong>
+                            <div class="hack-tags">
+                              <span>Corporate</span><span>Hybrid</span>
+                            </div>
+                            <p>Last Date: 15 Oct 2025</p>
+                            <p class="prize">Prize: &#8377;6 Lakhs+</p>
+                            <span class="hack-btn">View Details</span>
+                          </div>
+                        </div>
+
+                        <div class="mini-hack-card">
+                          <div class="hack-banner light">
+                            <span class="google-word">
+                              <b class="g-b">G</b><b class="g-r">o</b><b class="g-y">o</b><b class="g-b">g</b><b class="g-g">l</b><b class="g-r">e</b>
+                            </span>
+                          </div>
+                          <div class="hack-body">
+                            <strong>Google Developer Student Clubs</strong>
+                            <div class="hack-tags">
+                              <span>Tech</span><span>Online</span>
+                            </div>
+                            <p>Last Date: 18 Nov 2025</p>
+                            <p class="prize">Prizes, Swags &amp; Certs</p>
+                            <span class="hack-btn">View Details</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Bottom-Right: TeamForge & AI Mentor -->
+                    <div class="mock-card stack-card">
+                      <div class="mock-subblock">
+                        <div class="mock-card-head">
+                          <div class="mock-card-title">
+                            <span class="mini-tag-icon rose">&#128101;</span>
+                            <span>TeamForge</span>
+                          </div>
+                          <span class="mini-link">View All &rsaquo;</span>
+                        </div>
+                        <div class="mini-list-row">
+                          <div>
+                            <strong>Tata Imagination Challenge</strong>
+                            <span>20 Mar 2025</span>
+                          </div>
+                          <span class="mini-status orange">3 days left</span>
+                        </div>
+                        <div class="mini-list-row">
+                          <div>
+                            <strong>Smart India Hackathon 2025</strong>
+                            <span>30 Mar 2025</span>
+                          </div>
+                          <span class="mini-status green">6 days left</span>
+                        </div>
+                      </div>
+
+                      <div class="mock-subblock">
+                        <div class="mock-card-head">
+                          <div class="mock-card-title">
+                            <span class="mini-tag-icon purple">&#129302;</span>
+                            <span>DevPrep AI Mentor</span>
+                          </div>
+                          <span class="mini-link">View All &rsaquo;</span>
+                        </div>
+                        <div class="mini-list-row">
+                          <div>
+                            <strong>Microsoft Learn Program</strong>
+                            <span>Updated</span>
+                          </div>
+                          <span class="mini-status green">14 days ago</span>
+                        </div>
+                        <div class="mini-list-row">
+                          <div>
+                            <strong>Google GDG Registrations</strong>
+                            <span>Active</span>
+                          </div>
+                          <span class="mini-status green">14 days ago</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom 4 Feature Cards -->
+      <div class="container feature-cards-section">
+        <div class="feature-cards-grid">
+          <button type="button" class="feature-card card-purple" data-nav="skillpath">
+            <div class="fc-top">
+              <span class="fc-icon purple">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.54Z" />
+                  <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.54Z" />
+                </svg>
+              </span>
+              <span class="fc-badge purple">AI</span>
+            </div>
+            <h3>SkillPath AI</h3>
+            <p>Personalized learning roadmaps, assessment quizzes &amp; career track tracking.</p>
+          </button>
+
+          <button type="button" class="feature-card card-teal" data-nav="arena">
+            <div class="fc-top">
+              <span class="fc-icon teal">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="16 18 22 12 16 6"></polyline>
+                  <polyline points="8 6 2 12 8 18"></polyline>
+                </svg>
+              </span>
+              <span class="fc-badge teal">Practice</span>
+            </div>
+            <h3>Coding Arena</h3>
+            <p>Practice DSA, solve algorithmic problems &amp; compete in 1v1 battles.</p>
+          </button>
+
+          <button type="button" class="feature-card card-amber" data-nav="opportunities">
+            <div class="fc-top">
+              <span class="fc-icon amber">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+                  <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+                  <path d="M4 22h16" />
+                  <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+                  <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+                  <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+                </svg>
+              </span>
+              <span class="fc-badge amber">Discover</span>
+            </div>
+            <h3>Opportunities</h3>
+            <p>Hackathons, internships, fellowships &amp; tech competitions.</p>
+          </button>
+
+          <button type="button" class="feature-card card-rose" data-nav="teamforge">
+            <div class="fc-top">
+              <span class="fc-icon rose">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </span>
+              <span class="fc-badge rose">Collaborate</span>
+            </div>
+            <h3>TeamForge</h3>
+            <p>Collaborate, form hackathon squads &amp; build real-world projects.</p>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. LOGIN / CREATE ACCOUNT VIEW (Split-Screen Black Theme) ==================== -->
+    <section class="view-section" id="view-login">
+      <div class="login-split">
+        <!-- Left Dark Panel -->
+        <div class="login-left-panel">
+          <!-- Subtle Background Code Editor Mockups -->
+          <div class="bg-code-win bg-code-win-1" aria-hidden="true">
+            <div class="bg-win-dots"><span></span><span></span><span></span></div>
+            <div class="bg-code-lines">
+              <span class="cl w40"></span>
+              <span class="cl w75"></span>
+              <span class="cl w55"></span>
+              <span class="cl w85"></span>
+              <span class="cl w45"></span>
+            </div>
+          </div>
+          <div class="bg-code-win bg-code-win-2" aria-hidden="true">
+            <div class="bg-win-dots"><span></span><span></span><span></span></div>
+            <div class="bg-code-lines">
+              <span class="cl w65"></span>
+              <span class="cl w40"></span>
+              <span class="cl w80"></span>
+            </div>
+          </div>
+          <div class="bg-code-win bg-code-win-3" aria-hidden="true">
+            <div class="bg-win-dots"><span></span><span></span><span></span></div>
+            <div class="bg-code-lines">
+              <span class="cl w60"></span>
+              <span class="cl w80"></span>
+            </div>
+          </div>
+
+          <div class="login-left-inner">
+            <button type="button" class="login-left-brand" id="login-brand-home" aria-label="Back to DevPrep Home">
+              <span class="brand-icon dark-badge" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="16 18 22 12 16 6"></polyline>
+                  <polyline points="8 6 2 12 8 18"></polyline>
+                </svg>
+              </span>
+              <span class="login-brand-text">DevPrep</span>
+            </button>
+
+            <div class="login-left-copy">
+              <h2>Level Up Your<br />Developer Journey.</h2>
+              <p>Code. Compete. Build. Together.</p>
+            </div>
+
+            <div class="login-feature-map">
+              <div class="login-feature-row">
+                <div class="login-glass-card">
+                  <span class="lgc-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="6" cy="6" r="3"></circle>
+                      <circle cx="18" cy="18" r="3"></circle>
+                      <path d="M6 9v3a3 3 0 0 0 3 3h6a3 3 0 0 1 3 3"></path>
+                    </svg>
+                  </span>
+                  <h3>SkillPath AI</h3>
+                  <p>AI-personalized roadmaps tailored to your career goals.</p>
+                </div>
+
+                <div class="login-glass-card">
+                  <span class="lgc-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="16 18 22 12 16 6"></polyline>
+                      <polyline points="8 6 2 12 8 18"></polyline>
+                    </svg>
+                  </span>
+                  <h3>Coding Arena</h3>
+                  <p>Solve challenges, master DSA, and compete in speed battles.</p>
+                </div>
+              </div>
+
+              <div class="login-circuit-connector" aria-hidden="true">
+                <span class="circuit-branch left"></span>
+                <span class="circuit-branch right"></span>
+              </div>
+
+              <div class="login-feature-center">
+                <div class="login-glass-card center-card">
+                  <span class="lgc-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="9" cy="7" r="4"></circle>
+                      <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                  </span>
+                  <h3>TeamForge</h3>
+                  <p>Form hackathon teams and build real-world projects.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right White Auth Panel -->
+        <div class="login-right-panel">
+          <div class="auth-card-clean">
+            <!-- Gate Message Banner (if needed) -->
+            <div class="gate-alert hidden" id="gate-alert" role="alert">
+              <div class="gate-alert-icon" aria-hidden="true">&#128274;</div>
+              <div>
+                <strong id="gate-alert-title">Login first</strong>
+                <p id="gate-alert-desc">
+                  Please log in or create an account to access this section — or explore the website for free.
+                </p>
+              </div>
+            </div>
+
+            <div class="auth-top-badge" aria-hidden="true">
+              <span class="brand-icon auth-logo-lg">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="16 18 22 12 16 6"></polyline>
+                  <polyline points="8 6 2 12 8 18"></polyline>
+                </svg>
+              </span>
+            </div>
+
+            <div class="auth-header centered">
+              <h2 id="auth-heading">Welcome back, Developer! &#128075;</h2>
+              <p id="auth-subheading">Enter your credentials to continue your dev journey.</p>
+            </div>
+
+            <div class="social-auth-stack">
+              <button type="button" class="btn-social-github" id="social-github-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+                </svg>
+                <span>Continue with GitHub</span>
+              </button>
+
+              <button type="button" class="btn-social-google" id="social-google-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+                  <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+                  <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+                </svg>
+                <span>Continue with Google</span>
+              </button>
+            </div>
+
+            <div class="auth-divider"><span>or sign in with email</span></div>
+
+            <form id="auth-form" class="auth-form">
+              <div class="form-field hidden" id="signup-name-field">
+                <label for="auth-name">Full Name</label>
+                <div class="input-icon-wrap">
+                  <span class="input-left-ico" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                  </span>
+                  <input type="text" id="auth-name" placeholder="Rohan Sharma" autocomplete="name" />
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="auth-email">Email Address</label>
+                <div class="input-icon-wrap">
+                  <span class="input-left-ico" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                  </span>
+                  <input type="email" id="auth-email" placeholder="you@university.edu" required autocomplete="email" />
+                </div>
+              </div>
+
+              <div class="form-field">
+                <div class="label-row">
+                  <label for="auth-password">Password</label>
+                  <button type="button" class="forgot-link" id="forgot-password-btn">Forgot password?</button>
+                </div>
+                <div class="input-icon-wrap">
+                  <span class="input-left-ico" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                  </span>
+                  <input type="password" id="auth-password" placeholder="••••••••••••" required />
+                  <button type="button" class="input-eye-btn" id="toggle-password-btn" aria-label="Show password">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="form-field hidden" id="signup-college-field">
+                <label for="auth-college">College / Campus (Optional)</label>
+                <div class="input-icon-wrap">
+                  <span class="input-left-ico" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
+                  </span>
+                  <input type="text" id="auth-college" placeholder="IIT Delhi / NIT Trichy" />
+                </div>
+              </div>
+
+              <label class="remember-row">
+                <input type="checkbox" id="remember-me" />
+                <span>Remember me for 30 days</span>
+              </label>
+
+              <button type="submit" class="btn-auth-submit" id="auth-submit-btn">
+                Sign In to DevPrep &rarr;
+              </button>
+            </form>
+
+            <div class="auth-switch-line">
+              <span id="auth-switch-prompt">New to DevPrep?</span>
+              <button type="button" class="auth-switch-btn" id="toggle-auth-mode-btn">Create an account</button>
+            </div>
+
+            <p class="auth-legal-note">
+              By signing in, you agree to our <a href="#terms" id="terms-link">Terms of Service</a> and <a href="#privacy" id="privacy-link">Privacy Policy</a>.
+            </p>
+
+            <div class="auth-footer-links">
+              <button type="button" class="link-muted" id="auth-free-explore-btn">Continue free without account &rarr;</button>
+              <span class="dot-sep">&bull;</span>
+              <button type="button" class="link-muted" id="back-to-home-from-login">&larr; Back to Home</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. FULL WEBSITE VIEWS (Unlocked via Get Started Free or Login) ==================== -->
+    <!-- FEATURES VIEW -->
+    <section class="view-section inner-page" id="view-features">
+      <div class="container">
+        <div class="page-head">
+          <span class="hero-pill inline-pill">Platform Features &bull; Free Access</span>
+          <h1>Everything Student Developers Need in One Place</h1>
+          <p>Explore every module inside DevPrep completely free — from AI roadmaps to live 1v1 coding battles and hackathon squad building.</p>
+        </div>
+        <div class="inner-grid-2">
+          <div class="info-card lavender">
+            <span class="fc-badge purple">AI Roadmaps</span>
+            <h3>SkillPath AI</h3>
+            <p>Diagnostic skill quizzes generate a custom week-by-week learning path tailored to internships, SDE roles, or AI/ML tracks.</p>
+            <button type="button" class="btn-card-action" data-nav="skillpath">Open SkillPath AI &rarr;</button>
+          </div>
+          <div class="info-card mint">
+            <span class="fc-badge teal">DSA &amp; Battles</span>
+            <h3>Coding Arena</h3>
+            <p>Solve curated DSA sheets, run daily challenges, and challenge peers in timed 1v1 algorithmic battles.</p>
+            <button type="button" class="btn-card-action" data-nav="arena">Open Coding Arena &rarr;</button>
+          </div>
+          <div class="info-card cream">
+            <span class="fc-badge amber">Hackathons &amp; Internships</span>
+            <h3>Opportunities Hub</h3>
+            <p>Never miss Smart India Hackathon, Tata Imagination Challenge, GDSC, fellowships, or summer internships.</p>
+            <button type="button" class="btn-card-action" data-nav="opportunities">Explore Opportunities &rarr;</button>
+          </div>
+          <div class="info-card rose">
+            <span class="fc-badge rose">Squad Builder</span>
+            <h3>TeamForge</h3>
+            <p>Match with frontend, backend, UI/UX, and ML teammates across 500+ campuses for your next hackathon.</p>
+            <button type="button" class="btn-card-action" data-nav="teamforge">Open TeamForge &rarr;</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. AUTHENTICATED APP SHELL (Home, SkillPath AI, Arena, Opportunities, TeamForge) ==================== -->
+    <section class="view-section" id="app-shell">
+      <div class="dash-shell">
+        <!-- Mobile Sidebar Backdrop -->
+        <div class="dash-sidebar-overlay hidden" id="dash-sidebar-overlay"></div>
+
+        <!-- Left Sidebar -->
+        <aside class="dash-sidebar" id="dash-sidebar" aria-label="Dashboard Navigation">
+          <div class="dash-sidebar-top">
+            <button type="button" class="dash-brand" id="dash-brand-btn">
+              <span class="brand-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="16 18 22 12 16 6"></polyline>
+                  <polyline points="8 6 2 12 8 18"></polyline>
+                </svg>
+              </span>
+              <span class="brand-name">DevPrep</span>
+            </button>
+            <button type="button" class="dash-sidebar-close" id="dash-sidebar-close" aria-label="Close sidebar">&times;</button>
+          </div>
+
+          <nav class="dash-nav-group">
+            <button type="button" class="dash-nav-item active" data-nav="dashboard">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+              <span>Home</span>
+            </button>
+            <button type="button" class="dash-nav-item" data-nav="skillpath">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5Z"></path></svg>
+              <span>SkillPath AI</span>
+              <span class="dash-ai-tag">AI</span>
+            </button>
+            <button type="button" class="dash-nav-item" data-nav="arena">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+              <span>Coding Arena</span>
+            </button>
+            <button type="button" class="dash-nav-item" data-nav="opportunities">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+              <span>Opportunities</span>
+            </button>
+            <button type="button" class="dash-nav-item" data-nav="teamforge">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              <span>TeamForge</span>
+            </button>
+          </nav>
+
+          <div class="dash-nav-divider"></div>
+
+          <nav class="dash-nav-group secondary">
+            <button type="button" class="dash-nav-item" data-nav="progress">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+              <span>My Progress</span>
+            </button>
+            <button type="button" class="dash-nav-item" data-nav="saved">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+              <span>Saved</span>
+              <span class="dash-nav-chip" id="dash-saved-count">0</span>
+            </button>
+            <button type="button" class="dash-nav-item" id="dash-notif-btn" data-nav="notifications">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+              <span>Notifications</span>
+              <span class="dash-notif-badge" id="dash-notif-count">4</span>
+            </button>
+            <button type="button" class="dash-nav-item" id="dash-settings-btn" data-nav="settings">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"></path></svg>
+              <span>Settings</span>
+            </button>
+          </nav>
+
+          <!-- Bottom Sidebar Promo Card -->
+          <div class="dash-promo-card">
+            <div class="dash-promo-ico" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
+            </div>
+            <strong>Build Your Future &mdash;</strong>
+            <p>Level up with skills, hackathons &amp; team projects</p>
+            <button type="button" class="dash-promo-btn" data-nav="skillpath">Learn Now &rarr;</button>
+          </div>
+
+          <!-- Sidebar User Footer -->
+          <div class="dash-user-footer">
+            <button type="button" class="dash-user-trigger" data-nav="profile" title="Open My Profile">
+              <span class="dash-avatar" id="dash-sidebar-avatar">RS</span>
+              <div class="dash-user-meta">
+                <strong id="dash-sidebar-name">Rohan Sharma</strong>
+                <span id="dash-sidebar-sub">B.Tech CSE &bull; 3rd Year</span>
+              </div>
+            </button>
+            <button type="button" class="dash-logout-ico" id="dash-sidebar-logout" title="Log out" aria-label="Log out">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+            </button>
+          </div>
+        </aside>
+
+        <!-- Main Right Shell -->
+        <div class="dash-main-wrap">
+          <!-- Top App Bar -->
+          <header class="dash-topbar">
+            <div class="dash-topbar-left">
+              <button type="button" class="dash-mobile-menu-btn" id="dash-mobile-menu-btn" aria-label="Open sidebar">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+              </button>
+              <div class="dash-search-box">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="search" id="dash-search-input" placeholder="Search for hackathons, internships, coding challenges, or teams..." />
+                <kbd>&#8984;K</kbd>
+              </div>
+            </div>
+
+            <div class="dash-topbar-right">
+              <button type="button" class="dash-icon-pill" id="dash-top-bell" data-nav="notifications" aria-label="Notifications">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                <span class="dash-red-dot" id="dash-top-dot"></span>
+              </button>
+              <button type="button" class="dash-icon-pill" id="dash-theme-toggle" aria-label="Toggle dark mode" aria-pressed="false" title="Toggle Dark Mode">
+                <svg class="theme-ico-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                <svg class="theme-ico-sun hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line></svg>
+              </button>
+              <button type="button" class="dash-icon-pill" data-nav="skillpath" aria-label="AI Assistant">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5Z"></path></svg>
+              </button>
+              <button type="button" class="dash-top-profile" id="dash-top-profile-btn" data-nav="profile" title="View &amp; Edit Profile">
+                <span class="dash-avatar sm" id="dash-top-avatar">RS</span>
+                <span id="dash-top-name">Rohan Sharma</span>
+              </button>
+              <button type="button" class="dash-signout-btn" id="dash-top-logout">Log out</button>
+            </div>
+          </header>
+
+          <!-- Dashboard Body Grid (Center Main + Right Widgets) -->
+          <div class="dash-panel active-dash-panel" id="view-dashboard">
+            <div class="dash-content-grid">
+            <!-- Center Column -->
+            <div class="dash-center-col">
+              <!-- Welcome Hero Banner -->
+              <div class="dash-hero-banner">
+                <div class="dash-hero-illus" aria-hidden="true">
+                  <svg width="118" height="86" viewBox="0 0 130 94" fill="none">
+                    <rect x="6" y="10" width="32" height="22" rx="5" fill="#ffffff" stroke="#cbd5e1" />
+                    <text x="13" y="25" fill="#000000" font-family="Inter, sans-serif" font-size="10" font-weight="700">&lt;/&gt;</text>
+                    <rect x="92" y="8" width="28" height="20" rx="5" fill="#ffffff" stroke="#cbd5e1" />
+                    <path d="M98 18h16M98 22h10" stroke="#000000" stroke-width="2" stroke-linecap="round" />
+                    <circle cx="65" cy="34" r="13" fill="#18181b" />
+                    <path d="M44 72c0-11 9.5-18 21-18s21 7 21 18" fill="#27272a" />
+                    <rect x="38" y="64" width="54" height="22" rx="4" fill="#e2e8f0" stroke="#94a3b8" />
+                    <rect x="42" y="68" width="46" height="14" rx="2" fill="#ffffff" />
+                  </svg>
+                </div>
+
+                <div class="dash-hero-text">
+                  <h1>Code. Compete. Build. <span class="black-accent">Together.</span></h1>
+                  <strong>Your Dev Journey. Accelerated.</strong>
+                  <p>Everything you need to level up as a developer, in one place.</p>
+                </div>
+
+                <div class="dash-hero-note" aria-hidden="true">
+                  <span>Small steps today,<br />big dreams tomorrow!</span>
+                  <svg width="26" height="18" viewBox="0 0 30 20" fill="none" stroke="#475569" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M26 2C18 10 10 13 3 13" />
+                    <polyline points="8 9 3 13 8 17" />
+                  </svg>
+                </div>
+              </div>
+
+              <!-- 4 Quick Action Cards -->
+              <div class="dash-quick-grid">
+                <div class="dq-card dq-neutral">
+                  <div class="dq-top">
+                    <span class="dq-title">
+                      <span class="dq-ico neutral">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5Z"></path></svg>
+                      </span>
+                      SkillPath AI
+                    </span>
+                    <span class="dq-badge neutral">AI</span>
+                  </div>
+                  <p>Personalized learning roadmap &amp; AI mentor.</p>
+                  <button type="button" class="dq-btn black" data-nav="skillpath">Start Learning &rarr;</button>
+                </div>
+
+                <div class="dq-card dq-mint">
+                  <div class="dq-top">
+                    <span class="dq-title">
+                      <span class="dq-ico mint">&lt;/&gt;</span>
+                      Coding Arena
+                    </span>
+                    <span class="dq-badge mint">Practice</span>
+                  </div>
+                  <p>Practice coding &amp; solve algorithmic problems.</p>
+                  <button type="button" class="dq-btn black" data-nav="arena">Start Coding &rarr;</button>
+                </div>
+
+                <div class="dq-card dq-amber">
+                  <div class="dq-top">
+                    <span class="dq-title">
+                      <span class="dq-ico amber">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg>
+                      </span>
+                      Opportunities
+                    </span>
+                    <span class="dq-badge amber">Discover</span>
+                  </div>
+                  <p>Hackathons, internships &amp; competitions.</p>
+                  <button type="button" class="dq-btn amber" data-nav="opportunities">Explore Now &rarr;</button>
+                </div>
+
+                <div class="dq-card dq-rose">
+                  <div class="dq-top">
+                    <span class="dq-title">
+                      <span class="dq-ico rose">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+                      </span>
+                      TeamForge
+                    </span>
+                    <span class="dq-badge rose">Collaborate</span>
+                  </div>
+                  <p>Find teammates &amp; build projects.</p>
+                  <button type="button" class="dq-btn rose" data-nav="teamforge">Find Teammates &rarr;</button>
+                </div>
+              </div>
+
+              <!-- Featured Hackathons & Opportunities -->
+              <div class="dash-block">
+                <div class="dash-block-head">
+                  <h2>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg>
+                    Featured Hackathons &amp; Opportunities
+                  </h2>
+                  <button type="button" class="dash-view-all" data-nav="opportunities">View All &rarr;</button>
+                </div>
+
+                <div class="dash-hack-grid">
+                  <article class="dh-card">
+                    <div class="dh-top">
+                      <span class="dh-logo dark">SIH</span>
+                      <div class="dh-title-wrap">
+                        <span class="dh-pill green">Registration Open</span>
+                        <h3>Smart India Hackathon 2025</h3>
+                      </div>
+                    </div>
+                    <p class="dh-tags">Government &bull; Online</p>
+                    <p class="dh-meta">Last Date: 31 Oct 2025</p>
+                    <p class="dh-prize">Prizes: &#8377;1 Cr+</p>
+                    <div class="dh-actions">
+                      <button type="button" class="btn-dh-sec" data-nav="opportunities">View Details</button>
+                      <button type="button" class="btn-dh-pri" data-nav="teamforge">Find Teammates</button>
+                    </div>
+                  </article>
+
+                  <article class="dh-card">
+                    <div class="dh-top">
+                      <span class="dh-logo dark">TATA</span>
+                      <div class="dh-title-wrap">
+                        <span class="dh-pill neutral">Closing Soon</span>
+                        <h3>Tata Imagination Challenge 2025</h3>
+                      </div>
+                    </div>
+                    <p class="dh-tags">AI/ML &bull; Innovation</p>
+                    <p class="dh-meta">Last Date: 20 Oct 2025</p>
+                    <p class="dh-prize">Prizes: &#8377;50 Lakhs+</p>
+                    <div class="dh-actions">
+                      <button type="button" class="btn-dh-sec" data-nav="opportunities">View Details</button>
+                      <button type="button" class="btn-dh-pri" data-nav="teamforge">Find Teammates</button>
+                    </div>
+                  </article>
+
+                  <article class="dh-card">
+                    <div class="dh-top">
+                      <span class="dh-logo light">&lt;&gt;</span>
+                      <div class="dh-title-wrap">
+                        <span class="dh-pill amber">Upcoming</span>
+                        <h3>Google Developer Student Clubs</h3>
+                      </div>
+                    </div>
+                    <p class="dh-tags">Web &bull; Mobile &bull; Global</p>
+                    <p class="dh-meta">Starts: 15 Nov 2025</p>
+                    <p class="dh-prize">Prizes: Swags + Certificates</p>
+                    <div class="dh-actions">
+                      <button type="button" class="btn-dh-sec" data-nav="opportunities">View Details</button>
+                      <button type="button" class="btn-dh-pri" data-nav="teamforge">Find Teammates</button>
+                    </div>
+                  </article>
+
+                  <article class="dh-card">
+                    <div class="dh-top">
+                      <span class="dh-logo ms">MS</span>
+                      <div class="dh-title-wrap">
+                        <span class="dh-pill neutral">Open</span>
+                        <h3>Microsoft Learn Student Ambassadors</h3>
+                      </div>
+                    </div>
+                    <p class="dh-tags">Cloud &bull; AI &bull; Global</p>
+                    <p class="dh-meta">Last Date: 10 Nov 2025</p>
+                    <p class="dh-prize">Prizes: Certificates + Goodies</p>
+                    <div class="dh-actions">
+                      <button type="button" class="btn-dh-sec" data-nav="opportunities">View Details</button>
+                      <button type="button" class="btn-dh-pri" data-nav="teamforge">Find Teammates</button>
+                    </div>
+                  </article>
+                </div>
+              </div>
+
+              <!-- Popular Coding Problems -->
+              <div class="dash-block">
+                <div class="dash-block-head">
+                  <h2>
+                    <span>&lt;&gt;</span>
+                    Popular Coding Problems
+                  </h2>
+                  <button type="button" class="dash-view-all" data-nav="arena">View All &rarr;</button>
+                </div>
+
+                <div class="dash-prob-grid">
+                  <div class="dp-card">
+                    <div class="dp-top">
+                      <h3>Two Sum</h3>
+                      <span class="dp-diff easy">Easy</span>
+                    </div>
+                    <p>Array &bull; Hash Table</p>
+                    <div class="dp-foot">
+                      <span>2.4K solved</span>
+                      <button type="button" class="btn-dp-solve" data-open-problem="1">Solve Now</button>
+                    </div>
+                  </div>
+
+                  <div class="dp-card">
+                    <div class="dp-top">
+                      <h3>Longest Substring Without Repeating Characters</h3>
+                      <span class="dp-diff medium">Medium</span>
+                    </div>
+                    <p>String &bull; Sliding Window</p>
+                    <div class="dp-foot">
+                      <span>1.8K solved</span>
+                      <button type="button" class="btn-dp-solve" data-open-problem="2">Solve Now</button>
+                    </div>
+                  </div>
+
+                  <div class="dp-card">
+                    <div class="dp-top">
+                      <h3>Merge Two Sorted Lists</h3>
+                      <span class="dp-diff easy">Easy</span>
+                    </div>
+                    <p>Linked List &bull; Recursion</p>
+                    <div class="dp-foot">
+                      <span>1.5K solved</span>
+                      <button type="button" class="btn-dp-solve" data-open-problem="4">Solve Now</button>
+                    </div>
+                  </div>
+
+                  <div class="dp-card">
+                    <div class="dp-top">
+                      <h3>Binary Tree Level Order Traversal</h3>
+                      <span class="dp-diff medium">Medium</span>
+                    </div>
+                    <p>Tree &bull; BFS</p>
+                    <div class="dp-foot">
+                      <span>1.2K solved</span>
+                      <button type="button" class="btn-dp-solve" data-open-problem="5">Solve Now</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TeamForge - Find Your Team -->
+              <div class="dash-block">
+                <div class="dash-block-head">
+                  <h2>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+                    TeamForge - Find Your Team
+                  </h2>
+                  <button type="button" class="dash-view-all" data-nav="teamforge">View All &rarr;</button>
+                </div>
+
+                <div class="dash-team-grid">
+                  <div class="dt-card">
+                    <div class="dt-top">
+                      <h3>AI Career Guidance Platform</h3>
+                      <span class="dt-badge rose">Looking for teammates</span>
+                    </div>
+                    <p class="dt-stack">React &bull; Python &bull; AI/ML</p>
+                    <p class="dt-need">Need: 1 Backend, 1 AI/ML</p>
+                    <div class="dt-foot">
+                      <span class="dt-apps">
+                        <i class="mini-av-stack"><span>AK</span><span>PM</span><span>RS</span></i>
+                        12 applications
+                      </span>
+                      <button type="button" class="btn-dt-apply" data-nav="teamforge">View &amp; Apply</button>
+                    </div>
+                  </div>
+
+                  <div class="dt-card">
+                    <div class="dt-top">
+                      <h3>Campus Navigation Mobile App</h3>
+                      <span class="dt-badge green">Open</span>
+                    </div>
+                    <p class="dt-stack">Flutter &bull; UI/UX &bull; Maps API</p>
+                    <p class="dt-need">Need: 1 Mobile Dev, 1 UI/UX Designer</p>
+                    <div class="dt-foot">
+                      <span class="dt-apps">
+                        <i class="mini-av-stack"><span>SG</span><span>VR</span></i>
+                        8 applications
+                      </span>
+                      <button type="button" class="btn-dt-apply" data-nav="teamforge">View &amp; Apply</button>
+                    </div>
+                  </div>
+
+                  <div class="dt-card">
+                    <div class="dt-top">
+                      <h3>Food Waste Management (SIH)</h3>
+                      <span class="dt-badge dark">Hackathon</span>
+                    </div>
+                    <p class="dt-stack">Web &bull; AI/ML &bull; IoT</p>
+                    <p class="dt-need">Need: 2 Developers, 1 Designer</p>
+                    <div class="dt-foot">
+                      <span class="dt-apps">
+                        <i class="mini-av-stack"><span>NK</span><span>AS</span><span>DJ</span></i>
+                        15 applications
+                      </span>
+                      <button type="button" class="btn-dt-apply" data-nav="teamforge">View &amp; Apply</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Widgets Column -->
+            <aside class="dash-right-col">
+              <!-- Your Progress -->
+              <div class="dash-widget">
+                <div class="dw-head">
+                  <h3>Your Progress</h3>
+                  <span class="streak-pill">7 Day Streak &#128293;</span>
+                </div>
+                <div class="dw-stats-grid">
+                  <div class="dw-stat">
+                    <strong>3</strong>
+                    <span>Courses Completed</span>
+                  </div>
+                  <div class="dw-stat">
+                    <strong>12</strong>
+                    <span>Problems Solved</span>
+                  </div>
+                  <div class="dw-stat">
+                    <strong>2</strong>
+                    <span>Hackathons Applied</span>
+                  </div>
+                  <div class="dw-stat">
+                    <strong>1</strong>
+                    <span>Team Joined</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Upcoming Deadlines -->
+              <div class="dash-widget">
+                <div class="dw-head">
+                  <h3>Upcoming Deadlines</h3>
+                  <button type="button" class="dash-view-all" data-nav="opportunities">View All &rarr;</button>
+                </div>
+                <div class="dw-deadlines">
+                  <div class="dl-row">
+                    <div>
+                      <strong>Tata Imagination Challenge</strong>
+                      <span>20 Oct 2025</span>
+                    </div>
+                    <span class="dl-pill red">6 days left</span>
+                  </div>
+                  <div class="dl-row">
+                    <div>
+                      <strong>Smart India Hackathon 2025</strong>
+                      <span>31 Oct 2025</span>
+                    </div>
+                    <span class="dl-pill orange">3 days left</span>
+                  </div>
+                  <div class="dl-row">
+                    <div>
+                      <strong>Microsoft Learn Program</strong>
+                      <span>10 Nov 2025</span>
+                    </div>
+                    <span class="dl-pill green">7 days left</span>
+                  </div>
+                  <div class="dl-row">
+                    <div>
+                      <strong>Google DSC Registration</strong>
+                      <span>15 Nov 2025</span>
+                    </div>
+                    <span class="dl-pill green">12 days left</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- DevPrep AI Mentor -->
+              <div class="dash-widget">
+                <div class="dw-head">
+                  <div class="mentor-title-wrap">
+                    <span class="mentor-bot-ico" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"></rect><circle cx="12" cy="5" r="2"></circle><path d="M12 7v4"></path></svg>
+                    </span>
+                    <div>
+                      <h3>DevPrep AI Mentor</h3>
+                      <span class="online-status"><i class="online-dot"></i> Online</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mentor-chat-log" id="mentor-chat-log">
+                  <div class="mentor-bubble" id="mentor-greeting-bubble">
+                    Hey Rohan! &#128075; What would you like to learn today?
+                  </div>
+                </div>
+
+                <div class="mentor-chips">
+                  <button type="button" class="mentor-chip" data-mentor-prompt="Explain this concept">Explain this concept</button>
+                  <button type="button" class="mentor-chip" data-mentor-prompt="Help with my code">Help with my code</button>
+                  <button type="button" class="mentor-chip" data-mentor-prompt="Suggest a learning path">Suggest a learning path</button>
+                  <button type="button" class="mentor-chip" data-mentor-prompt="Give me a practice problem">Give me a practice problem</button>
+                </div>
+
+                <form class="mentor-input-row" id="mentor-form">
+                  <input type="text" id="mentor-input" placeholder="Ask me anything..." />
+                  <button type="submit" class="mentor-send-btn" aria-label="Send message">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                  </button>
+                </form>
+              </div>
+            </aside>
+            </div>
+          </div>
+
+          <!-- SKILLPATH AI PANEL (Same Dashboard UI/UX + Conversational AI Agent First) -->
+          <div class="dash-panel" id="view-skillpath">
+            <div class="dash-subpage-wrap">
+              <div class="dash-hero-banner sp-banner">
+                <div class="dash-hero-text">
+                  <span class="sp-eyebrow">SkillPath AI &bull; Conversational Path Builder</span>
+                  <h1>Talk to SkillPath AI &amp; Build Your Custom Roadmap</h1>
+                  <p>Tell the AI Agent what you want to learn — no pre-made path until you chat and design yours.</p>
+                </div>
+                <div class="sp-banner-actions">
+                  <button type="button" class="dash-signout-btn" id="sp-reset-btn">New Conversation</button>
+                </div>
+              </div>
+
+              <div class="sp-workspace-grid">
+                <!-- Left: Conversational AI Agent Chat -->
+                <div class="dash-widget sp-chat-card">
+                  <div class="dw-head sp-chat-head">
+                    <div class="mentor-title-wrap">
+                      <span class="mentor-bot-ico" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5Z"></path></svg>
+                      </span>
+                      <div>
+                        <h3>SkillPath AI Agent</h3>
+                        <span class="online-status"><i class="online-dot"></i> Ready to plan your roadmap</span>
+                      </div>
+                    </div>
+                    <span class="dq-badge neutral" id="sp-agent-stage">Step 1: Chat</span>
+                  </div>
+
+                  <div class="sp-chat-stream" id="sp-chat-messages" aria-live="polite"></div>
+
+                  <div class="sp-quick-prompts" id="sp-starter-chips">
+                    <button type="button" class="mentor-chip" data-sp-prompt="I want to learn Full-Stack Web Development from scratch">Full-Stack Web Dev (Beginner)</button>
+                    <button type="button" class="mentor-chip" data-sp-prompt="Prepare me for DSA and coding interviews in 6 weeks">DSA &amp; Placements (6 weeks)</button>
+                    <button type="button" class="mentor-chip" data-sp-prompt="I want to learn Python and AI Machine Learning">Python &amp; AI/ML</button>
+                    <button type="button" class="mentor-chip" data-sp-prompt="Build an Android app development roadmap with Kotlin">Android Dev (Kotlin)</button>
+                  </div>
+
+                  <form class="sp-chat-input-bar" id="sp-chat-form">
+                    <input
+                      type="text"
+                      id="sp-chat-input"
+                      placeholder="Type what you want to learn (e.g. React, Python, DSA, System Design)..."
+                      autocomplete="off"
+                    />
+                    <button type="submit" class="sp-send-btn" aria-label="Send message to SkillPath AI">
+                      <span>Send</span>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                    </button>
+                  </form>
+                </div>
+
+                <!-- Right: Dynamic Generated Learning Path (Empty Until User Chats) -->
+                <div class="dash-widget sp-roadmap-card">
+                  <!-- Empty State (Shown by default before chatting) -->
+                  <div class="sp-empty-state" id="sp-empty-state">
+                    <div class="sp-empty-ico" aria-hidden="true">
+                      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="6" cy="6" r="3"></circle>
+                        <circle cx="18" cy="18" r="3"></circle>
+                        <path d="M6 9v3a3 3 0 0 0 3 3h6a3 3 0 0 1 3 3"></path>
+                      </svg>
+                    </div>
+                    <h3>No Learning Path Generated Yet</h3>
+                    <p>
+                      Start chatting with the <strong>SkillPath AI Agent</strong> on the left. Tell it what skill or technology you want to learn, and it will generate your personalized step-by-step roadmap right here.
+                    </p>
+                  </div>
+
+                  <!-- Generated Path Container (Hidden until AI Agent creates it) -->
+                  <div class="sp-generated-path hidden" id="sp-generated-path">
+                    <div class="sp-path-header">
+                      <div>
+                        <span class="dq-badge neutral" id="sp-path-meta">Custom Roadmap</span>
+                        <h3 id="sp-path-title">Your Custom Learning Path</h3>
+                      </div>
+                      <span class="sp-progress-pill" id="sp-progress-pct">0% Done</span>
+                    </div>
+
+                    <div class="sp-progress-bar">
+                      <div class="sp-progress-fill" id="sp-progress-fill" style="width: 0%"></div>
+                    </div>
+
+                    <div class="sp-modules-list" id="sp-modules-list"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- CODING ARENA PANEL (1:1 LeetCode Problemset + Split-Screen IDE) -->
+          <div class="dash-panel" id="view-arena">
+            <!-- A. LeetCode Problemset Explorer -->
+            <div class="lc-problemset-page" id="arena-problemset-view">
+              <div class="lc-ps-grid">
+                <!-- Left/Main Problemset Column -->
+                <div class="lc-ps-main">
+                  <!-- Study Plan Cards -->
+                  <div class="lc-study-row">
+                    <button type="button" class="lc-study-card s1" data-study-filter="all">
+                      <span class="lc-study-tag">Study Plan</span>
+                      <strong>Top Interview 150</strong>
+                      <span>Must-do List for Interview Prep</span>
+                    </button>
+                    <button type="button" class="lc-study-card s2" data-study-filter="Array">
+                      <span class="lc-study-tag">75 Questions</span>
+                      <strong>LeetCode 75</strong>
+                      <span>Ace Coding Interview with 75 Qs</span>
+                    </button>
+                    <button type="button" class="lc-study-card s3" data-study-filter="String">
+                      <span class="lc-study-tag">JavaScript</span>
+                      <strong>30 Days of JS</strong>
+                      <span>Learn JS basics &amp; patterns</span>
+                    </button>
+                  </div>
+
+                  <!-- Topic Pills with Counts -->
+                  <div class="lc-topic-pills" id="arena-topic-pills">
+                    <button type="button" class="lc-topic-chip active" data-topic="all">All Topics <span>100</span></button>
+                    <button type="button" class="lc-topic-chip" data-topic="Array">Array <span>0</span></button>
+                    <button type="button" class="lc-topic-chip" data-topic="String">String <span>0</span></button>
+                    <button type="button" class="lc-topic-chip" data-topic="Hash Table">Hash Table <span>0</span></button>
+                    <button type="button" class="lc-topic-chip" data-topic="Two Pointers">Two Pointers <span>0</span></button>
+                    <button type="button" class="lc-topic-chip" data-topic="Sliding Window">Sliding Window <span>0</span></button>
+                    <button type="button" class="lc-topic-chip" data-topic="Stack">Stack <span>0</span></button>
+                    <button type="button" class="lc-topic-chip" data-topic="Linked List">Linked List <span>0</span></button>
+                    <button type="button" class="lc-topic-chip" data-topic="Binary Search">Binary Search <span>0</span></button>
+                    <button type="button" class="lc-topic-chip" data-topic="Tree">Tree <span>0</span></button>
+                    <button type="button" class="lc-topic-chip" data-topic="Graph">Graph <span>0</span></button>
+                    <button type="button" class="lc-topic-chip" data-topic="DP">Dynamic Programming <span>0</span></button>
+                    <button type="button" class="lc-topic-chip" data-topic="Backtracking">Backtracking <span>0</span></button>
+                    <button type="button" class="lc-topic-chip" data-topic="Heap">Heap <span>0</span></button>
+                  </div>
+
+                  <!-- Filter Toolbar + Pick One -->
+                  <div class="lc-filter-bar">
+                    <div class="lc-filter-controls">
+                      <select id="arena-diff-filter" class="lc-select" aria-label="Filter by difficulty">
+                        <option value="all">Difficulty</option>
+                        <option value="Easy">Easy</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Hard">Hard</option>
+                      </select>
+                      <select id="arena-status-filter" class="lc-select" aria-label="Filter by status">
+                        <option value="all">Status</option>
+                        <option value="solved">Solved</option>
+                        <option value="todo">Todo</option>
+                      </select>
+                      <div class="lc-search-wrap">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <input type="search" id="arena-search-filter" class="lc-search-input" placeholder="Search questions" />
+                      </div>
+                    </div>
+
+                    <button type="button" class="lc-pick-one-btn" id="arena-pick-one-btn">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
+                      <span>Pick One</span>
+                    </button>
+                  </div>
+
+                  <!-- LeetCode Alternating-Row Problem Table -->
+                  <div class="lc-table-card">
+                    <div class="lc-table-wrap">
+                      <table class="lc-table">
+                        <thead>
+                          <tr>
+                            <th style="width:46px;">Status</th>
+                            <th>Title</th>
+                            <th>Solution</th>
+                            <th>Acceptance</th>
+                            <th>Difficulty</th>
+                            <th>Frequency</th>
+                          </tr>
+                        </thead>
+                        <tbody id="arena-problem-tbody"></tbody>
+                      </table>
+                    </div>
+                    <div class="lc-pagination" id="arena-pagination">
+                      <span class="lc-page-info" id="arena-page-info">Showing 1-25 of 100</span>
+                      <div class="lc-page-controls">
+                        <select id="arena-page-size" class="lc-select lc-page-size" aria-label="Questions per page">
+                          <option value="25" selected>25 / page</option>
+                          <option value="50">50 / page</option>
+                          <option value="100">All (100)</option>
+                        </select>
+                        <div class="lc-page-btns" id="arena-page-btns"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Right LeetCode Sidebar (Calendar + Session Progress Ring) -->
+                <aside class="lc-ps-sidebar">
+                  <!-- Daily Challenge Calendar -->
+                  <div class="lc-side-card">
+                    <div class="lc-cal-head">
+                      <div>
+                        <span class="lc-cal-month">Day 12 &bull; Dec 2026</span>
+                        <h3>Daily Coding Challenge</h3>
+                      </div>
+                      <button type="button" class="lc-daily-badge" id="arena-daily-btn">Solve Today</button>
+                    </div>
+                    <div class="lc-cal-days" aria-hidden="true">
+                      <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+                      <i></i><i></i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i>
+                      <i>6</i><i>7</i><i>8</i><i>9</i><i>10</i><i>11</i><i class="today">12</i>
+                      <i>13</i><i>14</i><i>15</i><i>16</i><i>17</i><i>18</i><i>19</i>
+                      <i>20</i><i>21</i><i>22</i><i>23</i><i>24</i><i>25</i><i>26</i>
+                    </div>
+                    <div class="lc-cal-foot">
+                      <span class="lc-streak-txt">&#128293; 7 Day Streak</span>
+                      <span>0 Time Travel</span>
+                    </div>
+                  </div>
+
+                  <!-- LeetCode Progress Donut Widget -->
+                  <div class="lc-side-card">
+                    <div class="lc-prog-head">
+                      <h3>Session Progress</h3>
+                      <span>Coding Arena</span>
+                    </div>
+                    <div class="lc-donut-row">
+                      <div class="lc-donut-wrap">
+                        <svg viewBox="0 0 80 80" class="lc-donut-svg">
+                          <circle cx="40" cy="40" r="32" class="lc-ring-bg"></circle>
+                          <circle cx="40" cy="40" r="32" class="lc-ring-fg" id="lc-ring-fg"></circle>
+                        </svg>
+                        <div class="lc-donut-center">
+                          <strong id="lc-stat-solved">1</strong>
+                          <span id="lc-stat-total">/ 100 Solved</span>
+                        </div>
+                      </div>
+
+                      <div class="lc-diff-bars">
+                        <div class="lc-bar-item">
+                          <div class="lc-bar-lbl"><span class="lc-easy-txt">Easy</span><b id="lc-stat-easy">1/3</b></div>
+                          <div class="lc-bar-track"><div class="lc-bar-fill easy" id="lc-bar-easy" style="width:33%"></div></div>
+                        </div>
+                        <div class="lc-bar-item">
+                          <div class="lc-bar-lbl"><span class="lc-med-txt">Medium</span><b id="lc-stat-med">0/4</b></div>
+                          <div class="lc-bar-track"><div class="lc-bar-fill med" id="lc-bar-med" style="width:0%"></div></div>
+                        </div>
+                        <div class="lc-bar-item">
+                          <div class="lc-bar-lbl"><span class="lc-hard-txt">Hard</span><b id="lc-stat-hard">0/1</b></div>
+                          <div class="lc-bar-track"><div class="lc-bar-fill hard" id="lc-bar-hard" style="width:0%"></div></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </aside>
+              </div>
+            </div>
+
+            <!-- B. 1:1 LeetCode Split-Screen Dark IDE Workspace -->
+            <div class="lc-ide-wrap hidden" id="arena-workspace-view">
+              <!-- Top LeetCode IDE Header -->
+              <div class="lc-ide-topbar">
+                <div class="lc-ide-left">
+                  <button type="button" class="lc-nav-btn" id="arena-back-list">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+                    <span>Problem List</span>
+                  </button>
+                  <div class="lc-prev-next-group">
+                    <button type="button" class="lc-icon-sq" id="arena-prev-prob" title="Previous problem" aria-label="Previous problem">&lsaquo;</button>
+                    <button type="button" class="lc-icon-sq" id="arena-next-prob" title="Next problem" aria-label="Next problem">&rsaquo;</button>
+                    <button type="button" class="lc-icon-sq" id="arena-shuffle-prob" title="Random problem" aria-label="Random problem">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
+                    </button>
+                  </div>
+                  <span class="lc-ide-title" id="arena-ide-title">1. Two Sum</span>
+                </div>
+
+                <div class="lc-ide-center">
+                  <button type="button" class="lc-run-btn" id="arena-run-btn">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                    <span>Run</span>
+                  </button>
+                  <button type="button" class="lc-submit-btn" id="arena-submit-btn">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                    <span>Submit</span>
+                  </button>
+                </div>
+
+                <div class="lc-ide-right">
+                  <span class="lc-timer-pill" id="arena-timer" title="Problem stopwatch">00:00</span>
+                  <button type="button" class="lc-ask-ai-btn" data-nav="skillpath" title="Ask SkillPath AI">Ask AI</button>
+                </div>
+              </div>
+
+              <!-- Split Panes -->
+              <div class="lc-split-grid">
+                <!-- Left Description Pane -->
+                <div class="lc-pane lc-desc-pane">
+                  <div class="lc-pane-tabs" role="tablist">
+                    <button type="button" class="lc-tab active" data-desc-tab="description">Description</button>
+                    <button type="button" class="lc-tab" data-desc-tab="editorial">Editorial</button>
+                    <button type="button" class="lc-tab" data-desc-tab="solutions">Solutions</button>
+                    <button type="button" class="lc-tab" data-desc-tab="submissions">Submissions</button>
+                  </div>
+
+                  <div class="lc-desc-body" id="arena-desc-content"></div>
+                  <div class="lc-desc-body hidden" id="arena-editorial-content"></div>
+                  <div class="lc-desc-body hidden" id="arena-solutions-content"></div>
+                  <div class="lc-desc-body hidden" id="arena-submissions-content"></div>
+
+                  <div class="lc-desc-footer">
+                    <button type="button" class="lc-react-btn" id="arena-like-btn">
+                      <span>&#128077;</span>
+                      <span id="arena-like-count">58.4K</span>
+                    </button>
+                    <button type="button" class="lc-react-btn" id="arena-star-btn" title="Bookmark problem">
+                      <span id="arena-star-icon">&#9734;</span>
+                      <span>Save</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Right Editor + Testcase Stack -->
+                <div class="lc-right-stack">
+                  <!-- Code Editor Card -->
+                  <div class="lc-pane lc-editor-pane">
+                    <div class="lc-editor-head">
+                      <div class="lc-ed-left">
+                        <span class="lc-code-label">&lt;/&gt; Code</span>
+                        <select id="arena-lang-select" class="lc-ide-select" aria-label="Programming language">
+                          <option value="javascript">JavaScript</option>
+                          <option value="python">Python3</option>
+                          <option value="cpp">C++</option>
+                          <option value="java">Java</option>
+                        </select>
+                        <span class="lc-auto-pill">Auto</span>
+                      </div>
+                      <div class="lc-editor-tools">
+                        <button type="button" class="lc-mini-btn" id="arena-load-sample">Load Solution</button>
+                        <button type="button" class="lc-mini-btn" id="arena-reset-code">Reset</button>
+                      </div>
+                    </div>
+                    <div class="lc-code-area">
+                      <div class="lc-line-gutter" id="arena-line-numbers" aria-hidden="true">1</div>
+                      <textarea
+                        id="arena-code-editor"
+                        class="lc-textarea"
+                        spellcheck="false"
+                        autocapitalize="off"
+                        autocomplete="off"
+                      ></textarea>
+                    </div>
+                    <div class="lc-editor-status">
+                      <span>Saved</span>
+                      <span id="arena-cursor-pos">Ln 1, Col 1</span>
+                    </div>
+                  </div>
+
+                  <!-- Bottom Console Card -->
+                  <div class="lc-pane lc-console-pane">
+                    <div class="lc-pane-tabs" role="tablist">
+                      <button type="button" class="lc-tab active" data-console-tab="testcase">Testcase</button>
+                      <button type="button" class="lc-tab" data-console-tab="result">Test Result</button>
+                    </div>
+
+                    <div class="lc-console-body" id="arena-testcase-panel">
+                      <div class="lc-case-pills" id="arena-case-pills"></div>
+                      <div class="lc-case-fields" id="arena-case-details"></div>
+                    </div>
+
+                    <div class="lc-console-body hidden" id="arena-result-panel">
+                      <div class="lc-result-empty" id="arena-result-output">
+                        You must run your code first. Click <strong>Run</strong> or <strong>Submit</strong>.
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- OPPORTUNITIES PANEL (Separated Hackathons & Jobs Sections with Live Details + Links) -->
+          <div class="dash-panel" id="view-opportunities">
+            <div class="dash-subpage-wrap">
+              <div class="dash-hero-banner">
+                <div class="dash-hero-text">
+                  <span class="sp-eyebrow">Opportunities &bull; Live Hackathons &amp; Jobs</span>
+                  <h1>Live Hackathons &amp; Tech Jobs Portal</h1>
+                  <p>Switch cleanly between active December 2026 hackathons and open software engineering jobs &amp; internships — complete with details and direct official links.</p>
+                </div>
+              </div>
+
+              <!-- Two Separated Primary Sections: Hackathons vs Jobs -->
+              <div class="opp-section-tabs" role="tablist" aria-label="Opportunities sections">
+                <button type="button" class="opp-tab-btn active" id="opp-tab-hackathons" data-opp-tab="hackathons" role="tab" aria-selected="true">
+                  <span class="opp-tab-ico">&#127942;</span>
+                  <span>Hackathons</span>
+                  <span class="opp-tab-count" id="opp-count-hackathons">15 Live</span>
+                </button>
+                <button type="button" class="opp-tab-btn" id="opp-tab-jobs" data-opp-tab="jobs" role="tab" aria-selected="false">
+                  <span class="opp-tab-ico">&#128188;</span>
+                  <span>Jobs &amp; Internships</span>
+                  <span class="opp-tab-count" id="opp-count-jobs">15 Open</span>
+                </button>
+              </div>
+
+              <!-- Search + Dynamic Category Filters -->
+              <div class="opp-toolbar">
+                <div class="opp-search-box">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                  <input type="search" id="opp-search-input" placeholder="Search hackathons, companies, skills, or locations..." />
+                </div>
+                <div class="opp-cat-pills" id="opp-cat-pills"></div>
+                <span class="opp-result-label" id="opp-result-label">Showing 15 Hackathons</span>
+              </div>
+
+              <!-- Cards Grid -->
+              <div class="opp-grid" id="opp-cards-grid"></div>
+            </div>
+
+            <!-- Opportunity Full Details Modal -->
+            <div class="opp-modal-backdrop hidden" id="opp-detail-modal" role="dialog" aria-modal="true" aria-labelledby="opp-modal-title">
+              <div class="opp-modal-card">
+                <div class="opp-modal-head">
+                  <div>
+                    <span class="opp-status-pill" id="opp-modal-badge">Live Now</span>
+                    <h2 id="opp-modal-title">Title</h2>
+                    <p id="opp-modal-sub">Organizer / Company</p>
+                  </div>
+                  <button type="button" class="opp-modal-close" id="opp-modal-close" aria-label="Close details">&times;</button>
+                </div>
+                <div class="opp-modal-body" id="opp-modal-body"></div>
+                <div class="opp-modal-foot">
+                  <button type="button" class="btn-opp-sec" id="opp-modal-teamforge">Find Teammates</button>
+                  <a href="#" target="_blank" rel="noopener noreferrer" class="btn-opp-pri" id="opp-modal-link">Open Official Link &#8599;</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TEAMFORGE PANEL (Opportunity Listing + Create Listing for Hackathon Teams) -->
+          <div class="dash-panel" id="view-teamforge">
+            <div class="dash-subpage-wrap">
+              <div class="dash-hero-banner">
+                <div class="dash-hero-text">
+                  <span class="sp-eyebrow">TeamForge &bull; Hackathon Squad Builder</span>
+                  <h1>Hackathon Opportunity Listing &amp; Team Creator</h1>
+                  <p>Browse members recruiting teammates for live hackathons, or create your own listing to build your hackathon squad.</p>
+                </div>
+              </div>
+
+              <!-- Three Separated Primary Sections: Opportunity Listing, Your Listings, Create Listing -->
+              <div class="tf-tabs-row">
+                <div class="opp-section-tabs" role="tablist" aria-label="TeamForge sections">
+                  <button type="button" class="opp-tab-btn active" id="tf-tab-listings" role="tab" aria-selected="true">
+                    <span>&#128101;</span>
+                    <span>Opportunity Listing</span>
+                    <span class="opp-tab-count" id="tf-count-listings">6 Open</span>
+                  </button>
+                  <button type="button" class="opp-tab-btn" id="tf-tab-mine" role="tab" aria-selected="false">
+                    <span>&#128221;</span>
+                    <span>Your Listings</span>
+                    <span class="opp-tab-count" id="tf-count-mine">0 Mine</span>
+                  </button>
+                  <button type="button" class="opp-tab-btn" id="tf-tab-create" role="tab" aria-selected="false">
+                    <span>&#10133;</span>
+                    <span id="tf-create-tab-label">Create Listing</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Section 1: Opportunity Listing (Hackathon Teams Looking for Members) -->
+              <div id="tf-listings-panel">
+                <div class="opp-toolbar">
+                  <div class="opp-search-box">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="search" id="tf-search-input" placeholder="Search hackathon, team name, or needed role (e.g. React, ML)..." />
+                  </div>
+                  <div class="opp-cat-pills" id="tf-role-pills">
+                    <button type="button" class="opp-cat-pill active" data-tf-role="all">All Roles</button>
+                    <button type="button" class="opp-cat-pill" data-tf-role="Frontend">Frontend</button>
+                    <button type="button" class="opp-cat-pill" data-tf-role="Backend">Backend</button>
+                    <button type="button" class="opp-cat-pill" data-tf-role="AI">AI / ML</button>
+                    <button type="button" class="opp-cat-pill" data-tf-role="UI/UX">UI/UX</button>
+                    <button type="button" class="opp-cat-pill" data-tf-role="App">App Dev</button>
+                  </div>
+                  <span class="opp-result-label" id="tf-result-label">Showing 6 Teams</span>
+                </div>
+
+                <div class="opp-grid" id="tf-listings-grid"></div>
+              </div>
+
+              <!-- Section 2: Your Listings (Manage & Edit Your Created Hackathon Teams Anytime) -->
+              <div id="tf-mine-panel" class="hidden">
+                <div class="opp-toolbar">
+                  <span class="opp-result-label" id="tf-mine-label" style="margin-left:0;">You have 0 active hackathon listings</span>
+                  <button type="button" class="btn-opp-pri" id="tf-mine-new-btn" style="flex:0 0 auto;">+ Create New Listing</button>
+                </div>
+                <div class="opp-grid" id="tf-mine-grid"></div>
+              </div>
+
+              <!-- Section 3: Create / Edit Listing (Application Form to Recruit Hackathon Teammates) -->
+              <div id="tf-create-panel" class="hidden">
+                <div class="tf-create-card">
+                  <div class="tf-create-head">
+                    <div>
+                      <h2 id="tf-create-heading">Create Hackathon Team Listing</h2>
+                      <p id="tf-create-sub">Post your hackathon squad details so developers, designers, and ML builders can request to join your team.</p>
+                    </div>
+                    <span class="opp-status-pill" id="tf-create-badge">Instant Publish</span>
+                  </div>
+
+                  <form id="tf-create-form" class="tf-form-grid">
+                    <div class="tf-field">
+                      <label for="tf-in-hackathon">Hackathon Name *</label>
+                      <input type="text" id="tf-in-hackathon" list="tf-hackathon-options" placeholder="e.g. Twilio Voice AI Hackathon or SIH 2026" required />
+                      <datalist id="tf-hackathon-options"></datalist>
+                    </div>
+
+                    <div class="tf-field">
+                      <label for="tf-in-project">Team / Project Name *</label>
+                      <input type="text" id="tf-in-project" placeholder="e.g. Squad NovaAI / MediVoice" required />
+                    </div>
+
+                    <div class="tf-field">
+                      <label for="tf-in-lead">Team Lead Name *</label>
+                      <input type="text" id="tf-in-lead" placeholder="e.g. Rohan Sharma" required />
+                    </div>
+
+                    <div class="tf-field-row">
+                      <div class="tf-field">
+                        <label for="tf-in-cur">Current Members</label>
+                        <input type="number" id="tf-in-cur" min="1" max="10" value="1" />
+                      </div>
+                      <div class="tf-field">
+                        <label for="tf-in-max">Max Team Size</label>
+                        <input type="number" id="tf-in-max" min="2" max="10" value="4" />
+                      </div>
+                    </div>
+
+                    <div class="tf-field">
+                      <label for="tf-in-mode">Hackathon Mode</label>
+                      <select id="tf-in-mode">
+                        <option value="Online">Online</option>
+                        <option value="Hybrid">Hybrid</option>
+                        <option value="In-Person">In-Person / Campus</option>
+                      </select>
+                    </div>
+
+                    <div class="tf-field">
+                      <label for="tf-in-deadline">Last Date / Timeline</label>
+                      <input type="text" id="tf-in-deadline" placeholder="e.g. 28 Dec 2026" value="31 Dec 2026" />
+                    </div>
+
+                    <div class="tf-field tf-span-2">
+                      <label>Team Member Roles Needed (Select one or more) *</label>
+                      <div class="tf-role-picker" id="tf-role-picker">
+                        <button type="button" class="tf-pick-chip" data-role="Frontend Dev">Frontend Dev</button>
+                        <button type="button" class="tf-pick-chip" data-role="Backend Dev">Backend Dev</button>
+                        <button type="button" class="tf-pick-chip" data-role="AI / ML Engineer">AI / ML Engineer</button>
+                        <button type="button" class="tf-pick-chip" data-role="UI/UX Designer">UI/UX Designer</button>
+                        <button type="button" class="tf-pick-chip" data-role="App Developer">App Developer</button>
+                        <button type="button" class="tf-pick-chip" data-role="Full Stack Dev">Full Stack Dev</button>
+                      </div>
+                      <input type="text" id="tf-in-roles-extra" placeholder="Optional custom role needed (e.g. Blockchain Dev, Pitch Lead)" style="margin-top:8px;" />
+                    </div>
+
+                    <div class="tf-field">
+                      <label for="tf-in-skills">Required Tech Stack / Skills</label>
+                      <input type="text" id="tf-in-skills" placeholder="e.g. React, Node.js, Python, Figma" />
+                    </div>
+
+                    <div class="tf-field">
+                      <label for="tf-in-contact">Discord / WhatsApp / Email Contact</label>
+                      <input type="text" id="tf-in-contact" placeholder="e.g. discord: @rohan_dev or rohan@college.edu" />
+                    </div>
+
+                    <div class="tf-field tf-span-2">
+                      <label for="tf-in-desc">Project Idea &amp; Member Requirements *</label>
+                      <textarea id="tf-in-desc" rows="3" placeholder="Explain what your team is building for this hackathon and what kind of teammates you need..." required></textarea>
+                    </div>
+
+                    <div class="tf-form-actions tf-span-2">
+                      <button type="button" class="btn-opp-sec" id="tf-cancel-create">Back to Opportunity Listing</button>
+                      <button type="submit" class="btn-opp-pri" id="tf-submit-create">Publish Team Listing &rarr;</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+            <!-- TeamForge Join Team Request Modal -->
+            <div class="opp-modal-backdrop hidden" id="tf-join-modal" role="dialog" aria-modal="true" aria-labelledby="tf-join-title">
+              <div class="opp-modal-card">
+                <div class="opp-modal-head">
+                  <div>
+                    <span class="opp-status-pill" id="tf-join-badge">Hackathon Squad</span>
+                    <h2 id="tf-join-title">Apply to Join Squad</h2>
+                    <p id="tf-join-sub">Send your role &amp; skills to the team lead</p>
+                  </div>
+                  <button type="button" class="opp-modal-close" id="tf-join-close" aria-label="Close join dialog">&times;</button>
+                </div>
+                <form id="tf-join-form" class="opp-modal-body">
+                  <div class="tf-field">
+                    <label for="tf-join-name">Your Name *</label>
+                    <input type="text" id="tf-join-name" required />
+                  </div>
+                  <div class="tf-field">
+                    <label for="tf-join-role">Role You're Applying For *</label>
+                    <input type="text" id="tf-join-role" placeholder="e.g. Frontend Dev / ML Engineer" required />
+                  </div>
+                  <div class="tf-field">
+                    <label for="tf-join-note">Your Skills / Portfolio Link *</label>
+                    <textarea id="tf-join-note" rows="3" placeholder="Mention your tech stack, past projects, or GitHub/LinkedIn..." required></textarea>
+                  </div>
+                  <div class="opp-modal-foot">
+                    <button type="button" class="btn-opp-sec" id="tf-join-cancel">Cancel</button>
+                    <button type="submit" class="btn-opp-pri">Send Join Request &#10003;</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- MY PROGRESS PANEL -->
+          <div class="dash-panel" id="view-progress">
+            <div class="dash-subpage-wrap">
+              <div class="dash-hero-banner">
+                <div class="dash-hero-text">
+                  <span class="sp-eyebrow">My Progress &bull; Real-Time Analytics</span>
+                  <h1>Developer Growth &amp; Learning Analytics</h1>
+                  <p>Track solved DSA problems, active SkillPath roadmaps, hackathon squad participation, and weekly consistency.</p>
+                </div>
+              </div>
+
+              <div class="prog-kpi-grid" id="prog-kpi-grid"></div>
+
+              <div class="prog-split-grid">
+                <div class="dash-widget">
+                  <div class="panel-top">
+                    <h3>Coding Arena Topic Mastery</h3>
+                    <button type="button" class="btn-opp-sec" data-nav="arena" style="flex:0 0 auto;padding:6px 12px;">Solve Problems &rarr;</button>
+                  </div>
+                  <div class="prog-bars-list" id="prog-topic-bars"></div>
+                </div>
+
+                <div class="dash-widget">
+                  <div class="panel-top">
+                    <h3>Weekly Activity &amp; Streak</h3>
+                    <span class="opp-status-pill">&#128293; 7 Day Streak</span>
+                  </div>
+                  <div class="prog-week-chart" id="prog-week-chart"></div>
+                  <div class="prog-roadmap-box" id="prog-roadmap-summary"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SAVED PANEL -->
+          <div class="dash-panel" id="view-saved">
+            <div class="dash-subpage-wrap">
+              <div class="dash-hero-banner">
+                <div class="dash-hero-text">
+                  <span class="sp-eyebrow">Saved &bull; Bookmarks &amp; Shortlist</span>
+                  <h1>Your Saved Problems, Hackathons &amp; Jobs</h1>
+                  <p>Everything you star in Coding Arena or save in Opportunities appears here for fast one-click access.</p>
+                </div>
+              </div>
+
+              <div class="opp-toolbar">
+                <div class="opp-cat-pills" id="saved-filter-pills">
+                  <button type="button" class="opp-cat-pill active" data-saved-filter="all">All Saved</button>
+                  <button type="button" class="opp-cat-pill" data-saved-filter="problem">Coding Problems</button>
+                  <button type="button" class="opp-cat-pill" data-saved-filter="hackathon">Hackathons</button>
+                  <button type="button" class="opp-cat-pill" data-saved-filter="job">Jobs &amp; Internships</button>
+                </div>
+                <span class="opp-result-label" id="saved-count-label">0 Saved Items</span>
+              </div>
+
+              <div class="opp-grid" id="saved-items-grid"></div>
+            </div>
+          </div>
+
+          <!-- NOTIFICATIONS PANEL -->
+          <div class="dash-panel" id="view-notifications">
+            <div class="dash-subpage-wrap">
+              <div class="dash-hero-banner">
+                <div class="dash-hero-text">
+                  <span class="sp-eyebrow">Notifications &bull; Activity &amp; Deadlines</span>
+                  <h1>Alerts, Deadlines &amp; Squad Updates</h1>
+                  <p>Stay on top of hackathon deadlines, coding challenge streaks, and TeamForge squad join requests.</p>
+                </div>
+              </div>
+
+              <div class="opp-toolbar">
+                <div class="opp-cat-pills" id="notif-filter-pills">
+                  <button type="button" class="opp-cat-pill active" data-notif-filter="all">All</button>
+                  <button type="button" class="opp-cat-pill" data-notif-filter="unread">Unread</button>
+                  <button type="button" class="opp-cat-pill" data-notif-filter="hackathon">Hackathons &amp; Jobs</button>
+                  <button type="button" class="opp-cat-pill" data-notif-filter="team">TeamForge &amp; Arena</button>
+                </div>
+                <button type="button" class="btn-opp-sec" id="notif-mark-all-btn" style="flex:0 0 auto;">Mark All Read &#10003;</button>
+              </div>
+
+              <div class="notif-list-wrap" id="notif-list-wrap"></div>
+            </div>
+          </div>
+
+          <!-- SETTINGS PANEL -->
+          <div class="dash-panel" id="view-settings">
+            <div class="dash-subpage-wrap">
+              <div class="dash-hero-banner">
+                <div class="dash-hero-text">
+                  <span class="sp-eyebrow">Settings &bull; Preferences &amp; Workspace</span>
+                  <h1>Account, Theme &amp; IDE Preferences</h1>
+                  <p>Customize dark mode, default Coding Arena language, editor font size, and notification alerts.</p>
+                </div>
+              </div>
+
+              <div class="settings-grid">
+                <div class="dash-widget settings-card">
+                  <h3>Appearance &amp; Coding IDE</h3>
+                  <div class="set-row">
+                    <div>
+                      <strong>Dark Mode Theme</strong>
+                      <span>Switch between clean Light mode and sleek Black Dark mode</span>
+                    </div>
+                    <label class="set-switch">
+                      <input type="checkbox" id="set-dark-toggle" />
+                      <span class="set-slider"></span>
+                    </label>
+                  </div>
+                  <div class="set-row">
+                    <div>
+                      <strong>Default IDE Language</strong>
+                      <span>Pre-select language when opening problems in Coding Arena</span>
+                    </div>
+                    <select id="set-default-lang" class="lc-select">
+                      <option value="javascript">JavaScript</option>
+                      <option value="python">Python 3</option>
+                      <option value="cpp">C++</option>
+                      <option value="java">Java</option>
+                    </select>
+                  </div>
+                  <div class="set-row">
+                    <div>
+                      <strong>Editor Font Size</strong>
+                      <span>Controls code editor text size in Coding Arena</span>
+                    </div>
+                    <select id="set-font-size" class="lc-select">
+                      <option value="12.5px">Compact (12.5px)</option>
+                      <option value="13.5px" selected>Standard (13.5px)</option>
+                      <option value="15px">Large (15px)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="dash-widget settings-card">
+                  <h3>Alerts &amp; Privacy</h3>
+                  <div class="set-row">
+                    <div>
+                      <strong>Hackathon Deadline Reminders</strong>
+                      <span>Notify before registration closes on Devpost, Unstop &amp; Devfolio</span>
+                    </div>
+                    <label class="set-switch">
+                      <input type="checkbox" id="set-alert-hack" checked />
+                      <span class="set-slider"></span>
+                    </label>
+                  </div>
+                  <div class="set-row">
+                    <div>
+                      <strong>TeamForge Join Requests</strong>
+                      <span>Alert immediately when someone applies to your hackathon squad</span>
+                    </div>
+                    <label class="set-switch">
+                      <input type="checkbox" id="set-alert-team" checked />
+                      <span class="set-slider"></span>
+                    </label>
+                  </div>
+                  <div class="set-row">
+                    <div>
+                      <strong>Public TeamForge Profile</strong>
+                      <span>Allow campus peers to discover your skills on TeamForge</span>
+                    </div>
+                    <label class="set-switch">
+                      <input type="checkbox" id="set-public-profile" checked />
+                      <span class="set-slider"></span>
+                    </label>
+                  </div>
+                  <div class="set-actions-bar">
+                    <button type="button" class="btn-opp-sec" id="set-reset-btn">Reset Saved Data</button>
+                    <button type="button" class="btn-opp-pri" id="set-save-btn">Save Preferences &#10003;</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PROFILE PANEL -->
+          <div class="dash-panel" id="view-profile">
+            <div class="dash-subpage-wrap">
+              <div class="dash-hero-banner">
+                <div class="dash-hero-text">
+                  <span class="sp-eyebrow">Developer Profile &bull; Identity &amp; Portfolio</span>
+                  <h1>Your DevPrep Profile &amp; Portfolio</h1>
+                  <p>Update your name, college branch, skills, bio, and links shown across TeamForge and SkillPath AI.</p>
+                </div>
+              </div>
+
+              <div class="profile-layout-grid">
+                <div class="dash-widget profile-summary-card">
+                  <div class="prof-header">
+                    <div class="prof-avatar-lg" id="prof-card-avatar">RS</div>
+                    <div>
+                      <h2 id="prof-card-name">Rohan Sharma</h2>
+                      <p id="prof-card-sub">B.Tech CSE &bull; 3rd Year</p>
+                      <span class="prof-email-txt" id="prof-card-email">rohan@devprep.dev</span>
+                    </div>
+                  </div>
+                  <p class="prof-bio-txt" id="prof-card-bio">Full-stack &amp; AI developer building DSA consistency, open-source tools, and winning hackathon products.</p>
+                  <div class="hack-tags" id="prof-card-skills"></div>
+                  <div class="opp-specs-grid" id="prof-card-stats"></div>
+                  <div class="prof-links-row" id="prof-card-links"></div>
+                </div>
+
+                <div class="dash-widget">
+                  <div class="tf-create-head">
+                    <div>
+                      <h2>Edit Profile Details</h2>
+                      <p>Changes update your sidebar, header, AI greeting, and TeamForge lead name immediately.</p>
+                    </div>
+                  </div>
+                  <form id="prof-edit-form" class="tf-form-grid">
+                    <div class="tf-field">
+                      <label for="prof-in-name">Full Name *</label>
+                      <input type="text" id="prof-in-name" required />
+                    </div>
+                    <div class="tf-field">
+                      <label for="prof-in-sub">College / Branch / Role</label>
+                      <input type="text" id="prof-in-sub" placeholder="e.g. B.Tech CSE • 3rd Year" />
+                    </div>
+                    <div class="tf-field">
+                      <label for="prof-in-email">Email Address</label>
+                      <input type="email" id="prof-in-email" placeholder="you@university.edu" />
+                    </div>
+                    <div class="tf-field">
+                      <label for="prof-in-track">Primary Goal / Track</label>
+                      <input type="text" id="prof-in-track" placeholder="e.g. Full-Stack & Placements 2027" />
+                    </div>
+                    <div class="tf-field tf-span-2">
+                      <label for="prof-in-skills">Skills (comma separated)</label>
+                      <input type="text" id="prof-in-skills" placeholder="React, Node.js, Python, DSA, SQL" />
+                    </div>
+                    <div class="tf-field">
+                      <label for="prof-in-github">GitHub Link</label>
+                      <input type="url" id="prof-in-github" placeholder="https://github.com/username" />
+                    </div>
+                    <div class="tf-field">
+                      <label for="prof-in-linkedin">LinkedIn Link</label>
+                      <input type="url" id="prof-in-linkedin" placeholder="https://linkedin.com/in/username" />
+                    </div>
+                    <div class="tf-field tf-span-2">
+                      <label for="prof-in-bio">Developer Bio</label>
+                      <textarea id="prof-in-bio" rows="3"></textarea>
+                    </div>
+                    <div class="tf-form-actions tf-span-2">
+                      <button type="submit" class="btn-opp-pri">Save Profile &#10003;</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="arena-problems.js"></script>
+  <script src="opportunities-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

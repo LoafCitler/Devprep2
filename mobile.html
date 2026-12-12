@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevPrep — Mobile Phone View Preview</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background: #0b0b0e;
+      color: #ffffff;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 14px 26px;
+      gap: 14px;
+    }
+
+    .preview-bar {
+      width: min(440px, 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 13px;
+      color: #a1a1aa;
+    }
+
+    .size-tabs {
+      display: inline-flex;
+      background: #18181b;
+      border: 1px solid #27272a;
+      border-radius: 8px;
+      padding: 3px;
+      gap: 4px;
+    }
+
+    .size-btn {
+      border: none;
+      background: transparent;
+      color: #a1a1aa;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .size-btn.active {
+      background: #ffffff;
+      color: #000000;
+    }
+
+    .switch-link {
+      color: #ffffff;
+      text-decoration: none;
+      background: #18181b;
+      border: 1px solid #3f3f46;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .switch-link:hover {
+      background: #27272a;
+    }
+
+    .phone-frame {
+      width: 414px;
+      max-width: 100%;
+      height: 800px;
+      max-height: calc(100vh - 96px);
+      background: #000000;
+      border-radius: 40px;
+      padding: 12px;
+      border: 2px solid #27272a;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: width 0.2s ease;
+    }
+
+    .phone-frame.compact {
+      width: 384px;
+    }
+
+    .phone-top-bezel {
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .phone-speaker {
+      width: 76px;
+      height: 6px;
+      border-radius: 999px;
+      background: #27272a;
+    }
+
+    .phone-screen {
+      width: 100%;
+      flex: 1;
+      border: none;
+      border-radius: 26px;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <div class="preview-bar">
+    <div class="size-tabs" role="group" aria-label="Phone width">
+      <button type="button" class="size-btn active" id="btn-390">390px Phone</button>
+      <button type="button" class="size-btn" id="btn-360">360px Compact</button>
+    </div>
+    <a class="switch-link" href="./index.html">Switch to Laptop View &rarr;</a>
+  </div>
+
+  <div class="phone-frame" id="phone-frame">
+    <div class="phone-top-bezel" aria-hidden="true">
+      <span class="phone-speaker"></span>
+    </div>
+    <iframe
+      class="phone-screen"
+      src="./index.html"
+      title="DevPrep Mobile Phone Preview"
+    ></iframe>
+  </div>
+
+  <script>
+    const frame = document.getElementById("phone-frame");
+    const btn390 = document.getElementById("btn-390");
+    const btn360 = document.getElementById("btn-360");
+
+    btn390.addEventListener("click", () => {
+      frame.classList.remove("compact");
+      btn390.classList.add("active");
+      btn360.classList.remove("active");
+    });
+
+    btn360.addEventListener("click", () => {
+      frame.classList.add("compact");
+      btn360.classList.add("active");
+      btn390.classList.remove("active");
+    });
+  </script>
+</body>
+</html>
