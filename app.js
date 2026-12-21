@@ -89,6 +89,7 @@
   const signupNameField = document.getElementById("signup-name-field");
   const signupCollegeField = document.getElementById("signup-college-field");
   const authNameInput = document.getElementById("auth-name");
+  const authCollegeInput = document.getElementById("auth-college");
   const authEmailInput = document.getElementById("auth-email");
   const authPasswordInput = document.getElementById("auth-password");
   const togglePasswordBtn = document.getElementById("toggle-password-btn");
@@ -110,9 +111,43 @@
   const popupFreeBtn = document.getElementById("popup-free-btn");
   const popupCloseBtn = document.getElementById("popup-close-btn");
 
-  // Toast
+  // Toast & Full-Stack API Client
   const toastBanner = document.getElementById("toast-banner");
   const toastMessage = document.getElementById("toast-message");
+  const AUTH_TOKEN_KEY = "devprep_auth_token";
+  let authToken = (() => {
+    try {
+      return localStorage.getItem(AUTH_TOKEN_KEY) || "";
+    } catch (_) {
+      return "";
+    }
+  })();
+
+  function saveAuthToken(token) {
+    authToken = token || "";
+    try {
+      if (authToken) localStorage.setItem(AUTH_TOKEN_KEY, authToken);
+      else localStorage.removeItem(AUTH_TOKEN_KEY);
+    } catch (_) {}
+  }
+
+  async function apiRequest(path, { method = "GET", body = null } = {}) {
+    try {
+      const headers = {};
+      if (body !== null) headers["Content-Type"] = "application/json";
+      if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+      const res = await fetch(path, {
+        method,
+        headers,
+        body: body !== null ? JSON.stringify(body) : undefined,
+      });
+      const data = await res.json().catch(() => ({}));
+      return { ok: res.ok && data.ok !== false, status: res.status, data };
+    } catch (err) {
+      return { ok: false, status: 0, data: { error: err?.message || "Network unavailable" } };
+    }
+  }
+
   let toastTimer = null;
   let popupTimer = null;
   let authMode = "login";
@@ -272,7 +307,10 @@
     if (viewKey === "saved" && typeof renderSavedPanel === "function") renderSavedPanel();
     if (viewKey === "notifications" && typeof renderNotificationsPanel === "function") renderNotificationsPanel();
     if (viewKey === "settings" && typeof syncSettingsPanel === "function") syncSettingsPanel();
-    if (viewKey === "profile" && typeof renderProfilePanel === "function") renderProfilePanel();
+    if (viewKey === "profile" && typeof renderProfilePanel === "function") {
+      if (typeof setProfileEditMode === "function") setProfileEditMode(false);
+      renderProfilePanel();
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -349,9 +387,19 @@
     }
   }
 
-  function unlockFreeWebsite(destination = "dashboard") {
+  async function unlockFreeWebsite(destination = "dashboard") {
     closeMobileDrawer();
     hideTopLoginPopup();
+    if (!authToken) {
+      const res = await apiRequest("/api/auth/demo", { method: "POST", body: {} });
+      if (res.ok && res.data?.token) {
+        saveAuthToken(res.data.token);
+        applyBootstrapData(res.data.bootstrap);
+        showToast("Free Access Activated! Welcome to your DevPrep Home.");
+        showView(destination);
+        return;
+      }
+    }
     state.isFreeUnlocked = true;
     syncAccessUI();
     showToast("Free Access Activated! Welcome to your DevPrep Home.");
@@ -360,6 +408,10 @@
 
   function lockOrSignOut() {
     closeMobileDrawer();
+    if (authToken) {
+      apiRequest("/api/auth/logout", { method: "POST" });
+      saveAuthToken("");
+    }
     state.isFreeUnlocked = false;
     state.user = null;
     state.pendingSection = null;
@@ -427,7 +479,18 @@
     showToast("Password reset link instructions sent to your email.");
   });
 
-  function signInWithProvider(providerName) {
+  async function signInWithProvider(providerName) {
+    const res = await apiRequest("/api/auth/demo", { method: "POST", body: {} });
+    if (res.ok && res.data?.token) {
+      saveAuthToken(res.data.token);
+      applyBootstrapData(res.data.bootstrap);
+      const destination = state.pendingSection || "dashboard";
+      state.pendingSection = null;
+      showToast(`Signed in with ${providerName}! Welcome to DevPrep.`);
+      showView(destination);
+      return;
+    }
+
     state.user = {
       name: "Developer",
       email: `developer@${providerName.toLowerCase()}.com`,
@@ -456,13 +519,45 @@
   popupCloseBtn.addEventListener("click", hideTopLoginPopup);
 
   // Handle Login / Create Account form submission
-  authForm.addEventListener("submit", (e) => {
+  authForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const email = authEmailInput.value.trim();
+    const password = authPasswordInput ? authPasswordInput.value : "";
     const enteredName = authNameInput.value.trim();
+    const college = authCollegeInput ? authCollegeInput.value.trim() : "";
     const displayName =
       enteredName || (email.includes("@") ? email.split("@")[0] : "Developer");
 
+    if (authSubmitBtn) authSubmitBtn.disabled = true;
+    const endpoint = authMode === "signup" ? "/api/auth/signup" : "/api/auth/login";
+    const payload =
+      authMode === "signup"
+        ? { name: displayName, email, password, college }
+        : { email, password };
+    const res = await apiRequest(endpoint, { method: "POST", body: payload });
+    if (authSubmitBtn) authSubmitBtn.disabled = false;
+
+    if (res.status >= 400) {
+      showToast(res.data?.error || "Authentication failed — check your credentials.");
+      return;
+    }
+
+    if (res.ok && res.data?.token) {
+      saveAuthToken(res.data.token);
+      applyBootstrapData(res.data.bootstrap);
+      const destination = state.pendingSection || "dashboard";
+      state.pendingSection = null;
+      showToast(
+        authMode === "signup"
+          ? `Account created! Welcome to DevPrep, ${res.data.bootstrap?.user?.name || displayName}.`
+          : `Welcome back, ${res.data.bootstrap?.user?.name || displayName}!`
+      );
+      authForm.reset();
+      showView(destination);
+      return;
+    }
+
+    // Offline / static file fallback when API server is unavailable
     state.user = {
       name: displayName,
       email,
@@ -673,12 +768,38 @@
     return typingEl;
   }
 
-  function streamBubbleReply(container, bubbleClass, text, quickReplies = [], onReplyClick = null) {
+  function appendFastBubble(container, bubbleClass, text, quickReplies = [], onReplyClick = null) {
+    if (!container) return;
+    const bubble = document.createElement("div");
+    bubble.className = bubbleClass;
+    const textNode = document.createElement("span");
+    textNode.textContent = text;
+    bubble.appendChild(textNode);
+
+    if (quickReplies.length > 0 && onReplyClick) {
+      const actions = document.createElement("div");
+      actions.className = "sp-msg-actions";
+      quickReplies.forEach((label) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sp-reply-pill";
+        btn.textContent = label;
+        btn.addEventListener("click", () => onReplyClick(label));
+        actions.appendChild(btn);
+      });
+      bubble.appendChild(actions);
+    }
+
+    container.appendChild(bubble);
+    container.scrollTop = container.scrollHeight;
+  }
+
+  function streamBubbleReply(container, bubbleClass, text, quickReplies = [], onReplyClick = null, onDone = null, registerTimer = null) {
     if (!container) return;
     const typingEl = showTypingIndicator(container, bubbleClass);
-    const thinkingDelay = 380;
+    const thinkingDelay = 120;
 
-    setTimeout(() => {
+    const t1 = setTimeout(() => {
       if (typingEl && typingEl.parentNode) typingEl.remove();
 
       const bubble = document.createElement("div");
@@ -691,31 +812,36 @@
       let idx = 0;
 
       function step() {
-        const chunk = words.slice(idx, idx + 3).join("");
+        const chunk = words.slice(idx, idx + 8).join("");
         textNode.textContent += chunk;
-        idx += 3;
+        idx += 8;
         container.scrollTop = container.scrollHeight;
 
         if (idx < words.length) {
-          setTimeout(step, 18);
-        } else if (quickReplies.length > 0 && onReplyClick) {
-          const actions = document.createElement("div");
-          actions.className = "sp-msg-actions";
-          quickReplies.forEach((label) => {
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "sp-reply-pill";
-            btn.textContent = label;
-            btn.addEventListener("click", () => onReplyClick(label));
-            actions.appendChild(btn);
-          });
-          bubble.appendChild(actions);
-          container.scrollTop = container.scrollHeight;
+          const t2 = setTimeout(step, 8);
+          if (registerTimer) registerTimer(t2);
+        } else {
+          if (quickReplies.length > 0 && onReplyClick) {
+            const actions = document.createElement("div");
+            actions.className = "sp-msg-actions";
+            quickReplies.forEach((label) => {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "sp-reply-pill";
+              btn.textContent = label;
+              btn.addEventListener("click", () => onReplyClick(label));
+              actions.appendChild(btn);
+            });
+            bubble.appendChild(actions);
+            container.scrollTop = container.scrollHeight;
+          }
+          if (onDone) onDone();
         }
       }
 
       step();
     }, thinkingDelay);
+    if (registerTimer) registerTimer(t1);
   }
 
   const SKILL_CATALOG = [
@@ -966,13 +1092,106 @@
     };
   }
 
+  const DEVPREP_SESSION_KEY = "devprep_ai_session_id";
+  function getDevPrepSessionId() {
+    try {
+      let sid = sessionStorage.getItem(DEVPREP_SESSION_KEY);
+      if (!sid) {
+        sid = `devprep-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        sessionStorage.setItem(DEVPREP_SESSION_KEY, sid);
+      }
+      return sid;
+    } catch (_) {
+      return "devprep-default-session";
+    }
+  }
+
+  function getSavedGeminiKey() {
+    try {
+      const s = JSON.parse(localStorage.getItem("devprep_settings_v1") || "null");
+      if (s && s.geminiApiKey && s.geminiApiKey.trim()) return s.geminiApiKey.trim();
+    } catch (_) {}
+    return "";
+  }
+
+  const activeChatJobs = {};
+
+  function beginChatJob(key, sendBtn, stopBtn, onAbort) {
+    stopChatJob(key, true);
+    const controller = new AbortController();
+    const job = { controller, timerId: null, sendBtn, stopBtn, onAbort, stopped: false };
+    activeChatJobs[key] = job;
+    if (sendBtn) sendBtn.classList.add("hidden");
+    if (stopBtn) stopBtn.classList.remove("hidden");
+    return job;
+  }
+
+  function finishChatJob(key) {
+    const job = activeChatJobs[key];
+    if (!job) return;
+    if (job.timerId) clearTimeout(job.timerId);
+    if (job.sendBtn) job.sendBtn.classList.remove("hidden");
+    if (job.stopBtn) job.stopBtn.classList.add("hidden");
+    delete activeChatJobs[key];
+  }
+
+  function stopChatJob(key, silent = false) {
+    const job = activeChatJobs[key];
+    if (!job) return;
+    job.stopped = true;
+    try {
+      job.controller.abort();
+    } catch (_) {}
+    if (job.timerId) clearTimeout(job.timerId);
+    if (job.sendBtn) job.sendBtn.classList.remove("hidden");
+    if (job.stopBtn) job.stopBtn.classList.add("hidden");
+    if (!silent && job.onAbort) job.onAbort();
+    delete activeChatJobs[key];
+  }
+
+  async function callDevPrepAI({ chatInput, section, context = {}, signal }) {
+    try {
+      const headers = { "Content-Type": "application/json" };
+      const localKey = getSavedGeminiKey();
+      if (localKey) headers["x-gemini-key"] = localKey;
+
+      const res = await fetch("/api/devprep-ai", {
+        method: "POST",
+        headers,
+        signal,
+        body: JSON.stringify({
+          chatInput,
+          sessionId: getDevPrepSessionId(),
+          section,
+          userName: (state.user && state.user.name) || "Rohan Sharma",
+          context,
+        }),
+      });
+      if (!res.ok) return { ok: false };
+      const json = await res.json();
+      if (json && json.ok && json.data && typeof json.data.reply === "string") {
+        return { ok: true, data: json.data };
+      }
+      return { ok: false, error: json && json.error };
+    } catch (err) {
+      if (err && err.name === "AbortError") return { ok: false, aborted: true };
+      return { ok: false };
+    }
+  }
+
   // DevPrep AI Mentor chat (Dashboard Home right widget)
   const mentorChatLog = document.getElementById("mentor-chat-log");
   const mentorForm = document.getElementById("mentor-form");
   const mentorInput = document.getElementById("mentor-input");
+  const mentorSendBtn = document.getElementById("mentor-send-btn");
+  const mentorStopBtn = document.getElementById("mentor-stop-btn");
   const mentorChips = document.querySelectorAll("[data-mentor-prompt]");
 
-  function sendMentorMessage(promptText) {
+  if (mentorStopBtn) {
+    mentorStopBtn.addEventListener("click", () => stopChatJob("mentor"));
+  }
+
+  async function sendMentorMessage(promptText) {
     if (!mentorChatLog || !promptText) return;
     if (promptText === "Open SkillPath AI") {
       navigateTo("skillpath");
@@ -985,13 +1204,51 @@
     mentorChatLog.appendChild(userBubble);
     mentorChatLog.scrollTop = mentorChatLog.scrollHeight;
 
+    const typingBubble = document.createElement("div");
+    typingBubble.className = "mentor-bubble";
+    typingBubble.innerHTML = `<div class="ai-typing-dots"><span></span><span></span><span></span></div>`;
+    mentorChatLog.appendChild(typingBubble);
+    mentorChatLog.scrollTop = mentorChatLog.scrollHeight;
+
+    const job = beginChatJob("mentor", mentorSendBtn, mentorStopBtn, () => {
+      if (typingBubble.parentNode) typingBubble.remove();
+      appendFastBubble(mentorChatLog, "mentor-bubble", "⏹ Stopped.");
+    });
+
+    const liveRes = await callDevPrepAI({
+      chatInput: promptText,
+      section: "mentor",
+      context: { currentView: state.currentView },
+      signal: job.controller.signal,
+    });
+
+    if (job.stopped || liveRes.aborted) return;
+    typingBubble.remove();
+
+    if (liveRes.ok) {
+      const ai = liveRes.data;
+      appendFastBubble(
+        mentorChatLog,
+        "mentor-bubble",
+        ai.reply,
+        Array.isArray(ai.quickReplies) ? ai.quickReplies : [],
+        sendMentorMessage
+      );
+      finishChatJob("mentor");
+      return;
+    }
+
     const reply = buildGeneralAgentReply(promptText);
     streamBubbleReply(
       mentorChatLog,
       "mentor-bubble",
       reply.text,
       reply.replies || [],
-      sendMentorMessage
+      sendMentorMessage,
+      () => finishChatJob("mentor"),
+      (tid) => {
+        job.timerId = tid;
+      }
     );
   }
 
@@ -1015,6 +1272,8 @@
   const spChatMessages = document.getElementById("sp-chat-messages");
   const spChatForm = document.getElementById("sp-chat-form");
   const spChatInput = document.getElementById("sp-chat-input");
+  const spSendBtn = document.getElementById("sp-send-btn");
+  const spStopBtn = document.getElementById("sp-stop-btn");
   const spStarterChips = document.getElementById("sp-starter-chips");
   const spResetBtn = document.getElementById("sp-reset-btn");
   const spAgentStage = document.getElementById("sp-agent-stage");
@@ -1202,7 +1461,21 @@
     );
   }
 
-  function renderGeneratedRoadmap() {
+  function persistSkillPathToServer() {
+    if (!authToken || !spState.hasGenerated) return;
+    apiRequest("/api/skillpath", {
+      method: "PUT",
+      body: {
+        hasGenerated: spState.hasGenerated,
+        title: spState.activeTopicTitle,
+        level: spState.level,
+        timeline: spState.timeline,
+        modules: spState.modules,
+      },
+    });
+  }
+
+  function renderGeneratedRoadmap(syncToServer = true) {
     if (!spGeneratedPath || !spEmptyState || !spModulesList) return;
 
     spEmptyState.classList.add("hidden");
@@ -1234,7 +1507,7 @@
       toggleBtn.textContent = mod.done ? "Completed ✓" : "Mark Done";
       toggleBtn.addEventListener("click", () => {
         spState.modules[idx].done = !spState.modules[idx].done;
-        renderGeneratedRoadmap();
+        renderGeneratedRoadmap(true);
       });
 
       top.appendChild(title);
@@ -1248,6 +1521,8 @@
       item.appendChild(sub);
       spModulesList.appendChild(item);
     });
+
+    if (syncToServer) persistSkillPathToServer();
   }
 
   function detectLevelAndTimeline(text) {
@@ -1293,13 +1568,83 @@
     );
   }
 
-  function handleSkillPathUserInput(rawText) {
+  if (spStopBtn) {
+    spStopBtn.addEventListener("click", () => stopChatJob("skillpath"));
+  }
+
+  async function handleSkillPathUserInput(rawText) {
     const text = (rawText || "").trim();
     if (!text) return;
     const hinglish = isHinglishText(text);
     const firstName = (state.user ? state.user.name : "Developer").split(" ")[0];
 
     appendSpMessage("user", text);
+
+    let thinkingEl = null;
+    if (spChatMessages) {
+      thinkingEl = document.createElement("div");
+      thinkingEl.className = "sp-msg agent";
+      thinkingEl.innerHTML = `<div class="ai-typing-dots"><span></span><span></span><span></span></div>`;
+      spChatMessages.appendChild(thinkingEl);
+      spChatMessages.scrollTop = spChatMessages.scrollHeight;
+    }
+
+    const job = beginChatJob("skillpath", spSendBtn, spStopBtn, () => {
+      if (thinkingEl && thinkingEl.parentNode) thinkingEl.remove();
+      appendSpMessage("agent", "⏹ Response stopped.", [], true);
+    });
+
+    const aiResult = await callDevPrepAI({
+      chatInput: text,
+      section: "skillpath",
+      signal: job.controller.signal,
+      context: {
+        hasGenerated: spState.hasGenerated,
+        roadmap: spState.hasGenerated
+          ? {
+              title: spState.activeTopicTitle,
+              level: spState.level,
+              timeline: spState.timeline,
+              modules: spState.modules,
+            }
+          : null,
+      },
+    });
+
+    if (job.stopped || aiResult.aborted) return;
+    if (thinkingEl) thinkingEl.remove();
+    finishChatJob("skillpath");
+
+    if (aiResult.ok) {
+      const ai = aiResult.data;
+      if (ai.roadmap && ai.roadmap.title && Array.isArray(ai.roadmap.modules)) {
+        spState.hasGenerated = true;
+        spState.pendingTopic = "";
+        spState.activeTopicTitle = ai.roadmap.title;
+        spState.level = ai.roadmap.level || spState.level;
+        spState.timeline = ai.roadmap.timeline || spState.timeline;
+        spState.modules = ai.roadmap.modules.map((m) => ({
+          title: String(m.title || "Module"),
+          detail: String(m.detail || ""),
+          done: Boolean(m.done),
+        }));
+        if (spAgentStage) spAgentStage.textContent = "Path Generated ✓ (Gemini AI)";
+        if (spStarterChips) spStarterChips.classList.add("hidden");
+        renderGeneratedRoadmap();
+      }
+      appendSpMessage(
+        "agent",
+        ai.reply,
+        Array.isArray(ai.quickReplies) ? ai.quickReplies : [],
+        true
+      );
+      return;
+    }
+
+    handleSkillPathOffline(text, firstName, hinglish);
+  }
+
+  function handleSkillPathOffline(text, firstName, hinglish) {
 
     // 1. Handle greetings / small talk naturally BEFORE assuming it's a roadmap topic
     if (
@@ -1495,6 +1840,15 @@
   // ==================== LEETCODE-STYLE CODING ARENA ENGINE ====================
   const ARENA_PROBLEMS = Array.isArray(window.ARENA_PROBLEMS) ? window.ARENA_PROBLEMS : [];
 
+  const ARENA_STARS_KEY = "devprep_saved_probs_v1";
+  const loadedArenaStars = (() => {
+    try {
+      const s = JSON.parse(localStorage.getItem(ARENA_STARS_KEY) || "null");
+      if (s && typeof s === "object") return s;
+    } catch (_) {}
+    return { 1: true };
+  })();
+
   const arenaState = {
     topicFilter: "all",
     diffFilter: "all",
@@ -1508,10 +1862,32 @@
     submissions: {},
     codeDrafts: {},
     likes: {},
-    stars: {},
+    stars: loadedArenaStars,
+    aiChats: {},
     timerSeconds: 0,
     timerInterval: null,
   };
+
+  function saveArenaStars() {
+    try {
+      localStorage.setItem(ARENA_STARS_KEY, JSON.stringify(arenaState.stars));
+    } catch (_) {}
+  }
+
+  function toggleArenaStar(probId, probTitle) {
+    arenaState.stars[probId] = !arenaState.stars[probId];
+    const isSaved = Boolean(arenaState.stars[probId]);
+    if (!isSaved) delete arenaState.stars[probId];
+    saveArenaStars();
+    if (arenaState.activeProblemId === probId) syncProblemReactions(probId);
+    syncHomeProblemSaveButtons();
+    renderArenaTable();
+    if (typeof updateSavedBadge === "function") updateSavedBadge();
+    if (authToken) {
+      apiRequest("/api/arena/star", { method: "POST", body: { problemId: probId } });
+    }
+    showToast(isSaved ? `Saved "${probTitle || "Problem"}" ★` : `Removed "${probTitle || "Problem"}" from Saved`);
+  }
 
   const arenaProblemsetView = document.getElementById("arena-problemset-view");
   const arenaWorkspaceView = document.getElementById("arena-workspace-view");
@@ -1540,11 +1916,21 @@
   const arenaLikeCount = document.getElementById("arena-like-count");
   const arenaStarBtn = document.getElementById("arena-star-btn");
   const arenaStarIcon = document.getElementById("arena-star-icon");
+  const arenaStarLabel = document.getElementById("arena-star-label");
+  const arenaAskAiBtn = document.getElementById("arena-ask-ai-btn");
 
   const arenaDescContent = document.getElementById("arena-desc-content");
   const arenaEditorialContent = document.getElementById("arena-editorial-content");
   const arenaSolutionsContent = document.getElementById("arena-solutions-content");
   const arenaSubmissionsContent = document.getElementById("arena-submissions-content");
+  const arenaAskaiContent = document.getElementById("arena-askai-content");
+  const arenaAiContext = document.getElementById("arena-ai-context");
+  const arenaAiLog = document.getElementById("arena-ai-log");
+  const arenaAiForm = document.getElementById("arena-ai-form");
+  const arenaAiInput = document.getElementById("arena-ai-input");
+  const arenaAiSendBtn = document.getElementById("arena-ai-send-btn");
+  const arenaAiStopBtn = document.getElementById("arena-ai-stop-btn");
+  const arenaAiChips = document.getElementById("arena-ai-chips");
   const arenaTestcasePanel = document.getElementById("arena-testcase-panel");
   const arenaResultPanel = document.getElementById("arena-result-panel");
   const arenaCasePills = document.getElementById("arena-case-pills");
@@ -1672,12 +2058,13 @@
     arenaProblemTbody.innerHTML = "";
     if (pageRows.length === 0) {
       const emptyTr = document.createElement("tr");
-      emptyTr.innerHTML = `<td colspan="6" style="text-align:center;color:#64748b;padding:24px;">No questions match your current filters.</td>`;
+      emptyTr.innerHTML = `<td colspan="7" style="text-align:center;color:#64748b;padding:24px;">No questions match your current filters.</td>`;
       arenaProblemTbody.appendChild(emptyTr);
     } else {
       pageRows.forEach((prob) => {
         const tr = document.createElement("tr");
         const freqLevel = prob.difficulty === "Easy" ? 3 : prob.difficulty === "Medium" ? 2 : 1;
+        const isStarred = Boolean(arenaState.stars[prob.id]);
         tr.innerHTML = `
           <td>${prob.solved ? '<span class="lc-check-done" title="Solved">&#10003;</span>' : ""}</td>
           <td><span class="lc-prob-title">${prob.title}</span></td>
@@ -1691,7 +2078,17 @@
               <i class="${freqLevel >= 3 ? "on" : ""}" style="height:12px;"></i>
             </span>
           </td>
+          <td>
+            <button type="button" class="lc-table-save-btn${isStarred ? " saved" : ""}">${isStarred ? "&#9733; Saved" : "&#9734; Save"}</button>
+          </td>
         `;
+        const rowSaveBtn = tr.querySelector(".lc-table-save-btn");
+        if (rowSaveBtn) {
+          rowSaveBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            toggleArenaStar(prob.id, prob.title);
+          });
+        }
         tr.addEventListener("click", () => openProblemInIDE(prob.id));
         arenaProblemTbody.appendChild(tr);
       });
@@ -1734,6 +2131,7 @@
     if (arenaEditorialContent) arenaEditorialContent.classList.toggle("hidden", tabKey !== "editorial");
     if (arenaSolutionsContent) arenaSolutionsContent.classList.toggle("hidden", tabKey !== "solutions");
     if (arenaSubmissionsContent) arenaSubmissionsContent.classList.toggle("hidden", tabKey !== "submissions");
+    if (arenaAskaiContent) arenaAskaiContent.classList.toggle("hidden", tabKey !== "askai");
   }
 
   function switchConsoleTab(tabKey) {
@@ -1793,6 +2191,15 @@
     `;
   }
 
+  function syncHomeProblemSaveButtons() {
+    document.querySelectorAll("[data-save-problem]").forEach((btn) => {
+      const pid = Number(btn.getAttribute("data-save-problem"));
+      const saved = Boolean(arenaState.stars[pid]);
+      btn.classList.toggle("saved", saved);
+      btn.innerHTML = saved ? "&#9733; Saved" : "&#9734; Save";
+    });
+  }
+
   function syncProblemReactions(probId) {
     const liked = Boolean(arenaState.likes[probId]);
     const starred = Boolean(arenaState.stars[probId]);
@@ -1800,6 +2207,88 @@
     if (arenaLikeCount) arenaLikeCount.textContent = liked ? "58.5K" : "58.4K";
     if (arenaStarBtn) arenaStarBtn.classList.toggle("active", starred);
     if (arenaStarIcon) arenaStarIcon.innerHTML = starred ? "&#9733;" : "&#9734;";
+    if (arenaStarLabel) arenaStarLabel.textContent = starred ? "Saved" : "Save";
+  }
+
+  function renderArenaAiChat(prob) {
+    if (!arenaAiLog) return;
+    if (arenaAiContext) {
+      arenaAiContext.textContent = `AI Tutor for ${prob.title} (${prob.difficulty}) • ${arenaState.activeLang}`;
+    }
+    if (!arenaState.aiChats[prob.id] || arenaState.aiChats[prob.id].length === 0) {
+      arenaState.aiChats[prob.id] = [
+        {
+          role: "agent",
+          text: `Hey! Main **${prob.title}** ke liye ready hoon.\nMujhse hint maango, apna code debug karwao, ya Hinglish/English mein logic samjho!`,
+        },
+      ];
+    }
+    arenaAiLog.innerHTML = "";
+    arenaState.aiChats[prob.id].forEach((m) => {
+      const div = document.createElement("div");
+      div.className = `lc-ai-bubble ${m.role}`;
+      div.textContent = m.text;
+      arenaAiLog.appendChild(div);
+    });
+    arenaAiLog.scrollTop = arenaAiLog.scrollHeight;
+  }
+
+  if (arenaAiStopBtn) {
+    arenaAiStopBtn.addEventListener("click", () => stopChatJob("arena"));
+  }
+
+  async function sendArenaAiMessage(rawText) {
+    const text = (rawText || "").trim();
+    const prob = ARENA_PROBLEMS.find((p) => p.id === arenaState.activeProblemId);
+    if (!text || !prob || !arenaAiLog) return;
+
+    if (!arenaState.aiChats[prob.id]) arenaState.aiChats[prob.id] = [];
+    arenaState.aiChats[prob.id].push({ role: "user", text });
+    renderArenaAiChat(prob);
+
+    const typing = document.createElement("div");
+    typing.className = "lc-ai-bubble agent";
+    typing.innerHTML = `<div class="ai-typing-dots"><span></span><span></span><span></span></div>`;
+    arenaAiLog.appendChild(typing);
+    arenaAiLog.scrollTop = arenaAiLog.scrollHeight;
+
+    const job = beginChatJob("arena", arenaAiSendBtn, arenaAiStopBtn, () => {
+      if (typing.parentNode) typing.remove();
+      arenaState.aiChats[prob.id].push({ role: "agent", text: "⏹ Stopped." });
+      renderArenaAiChat(prob);
+    });
+
+    const res = await callDevPrepAI({
+      chatInput: `[Problem: ${prob.title} (${prob.difficulty})] ${text}`,
+      section: "mentor",
+      signal: job.controller.signal,
+      context: {
+        problemTitle: prob.title,
+        difficulty: prob.difficulty,
+        topics: prob.topics,
+        description: prob.description,
+        language: arenaState.activeLang,
+        userCode: arenaCodeEditor ? arenaCodeEditor.value : "",
+      },
+    });
+
+    if (job.stopped || res.aborted) return;
+    typing.remove();
+    finishChatJob("arena");
+
+    let answerText = "";
+    if (res.ok && res.data && res.data.reply) {
+      answerText = res.data.reply;
+    } else if (/hint|approach|optimal|hinglish|logic/i.test(text)) {
+      answerText = `${prob.title} (${prob.difficulty}):\n${prob.editorial}`;
+    } else if (/debug|code|error|fix|wrong/i.test(text)) {
+      answerText = `Check your ${arenaState.activeLang} code for edge cases (empty input, duplicates, boundary indices) and make sure function name stays "${prob.fnName}".\n\nHint:\n${prob.editorial}`;
+    } else {
+      answerText = buildGeneralAgentReply(text).text;
+    }
+
+    arenaState.aiChats[prob.id].push({ role: "agent", text: answerText });
+    renderArenaAiChat(prob);
   }
 
   function openProblemInIDE(probId) {
@@ -1860,6 +2349,7 @@
     syncProblemReactions(prob.id);
     renderProblemSubmissions(prob.id);
     renderTestcaseDetails(prob);
+    renderArenaAiChat(prob);
     switchDescTab("description");
     switchConsoleTab("testcase");
 
@@ -1875,14 +2365,7 @@
     startArenaTimer();
   }
 
-  function judgeCode(isSubmit) {
-    const prob = ARENA_PROBLEMS.find((p) => p.id === arenaState.activeProblemId);
-    if (!prob || !arenaCodeEditor || !arenaResultOutput) return;
-
-    const code = arenaCodeEditor.value.trim();
-    const lang = arenaState.activeLang;
-    switchConsoleTab("result");
-
+  function runLocalJudgeFallback(prob, lang, code) {
     const t0 = performance.now();
     let results = [];
     let compileErr = null;
@@ -1918,7 +2401,46 @@
       }));
     }
 
-    const runtimeMs = Math.max(12, Math.round((performance.now() - t0) + 32));
+    return {
+      compileErr,
+      results,
+      runtimeMs: Math.max(12, Math.round(performance.now() - t0 + 32)),
+    };
+  }
+
+  async function judgeCode(isSubmit) {
+    const prob = ARENA_PROBLEMS.find((p) => p.id === arenaState.activeProblemId);
+    if (!prob || !arenaCodeEditor || !arenaResultOutput) return;
+
+    const code = arenaCodeEditor.value.trim();
+    const lang = arenaState.activeLang;
+    switchConsoleTab("result");
+
+    let compileErr = null;
+    let results = [];
+    let runtimeMs = 18;
+    let usedServer = false;
+
+    if (authToken) {
+      arenaResultOutput.innerHTML = `<div class="lc-case-box">Running in DevPrep sandbox...</div>`;
+      const serverRes = await apiRequest("/api/arena/submit", {
+        method: "POST",
+        body: { problemId: prob.id, language: lang, code, isSubmit },
+      });
+      if (serverRes.ok && serverRes.data) {
+        usedServer = true;
+        compileErr = serverRes.data.compileErr || null;
+        results = Array.isArray(serverRes.data.results) ? serverRes.data.results : [];
+        runtimeMs = serverRes.data.runtimeMs || 24;
+      }
+    }
+
+    if (!usedServer) {
+      const localOut = runLocalJudgeFallback(prob, lang, code);
+      compileErr = localOut.compileErr;
+      results = localOut.results;
+      runtimeMs = localOut.runtimeMs;
+    }
 
     if (compileErr) {
       arenaResultOutput.innerHTML = `
@@ -1931,7 +2453,7 @@
       return;
     }
 
-    const allPassed = results.every((r) => r.passed);
+    const allPassed = results.length > 0 && results.every((r) => r.passed);
     const passedCount = results.filter((r) => r.passed).length;
 
     if (isSubmit) {
@@ -2073,9 +2595,35 @@
 
   if (arenaStarBtn) {
     arenaStarBtn.addEventListener("click", () => {
-      arenaState.stars[arenaState.activeProblemId] = !arenaState.stars[arenaState.activeProblemId];
-      syncProblemReactions(arenaState.activeProblemId);
-      showToast(arenaState.stars[arenaState.activeProblemId] ? "Problem saved to bookmarks" : "Removed from bookmarks");
+      const prob = ARENA_PROBLEMS.find((p) => p.id === arenaState.activeProblemId);
+      toggleArenaStar(arenaState.activeProblemId, prob ? prob.title : "Problem");
+    });
+  }
+
+  if (arenaAskAiBtn) {
+    arenaAskAiBtn.addEventListener("click", () => {
+      const prob = ARENA_PROBLEMS.find((p) => p.id === arenaState.activeProblemId) || ARENA_PROBLEMS[0];
+      renderArenaAiChat(prob);
+      switchDescTab("askai");
+      if (arenaAiInput) arenaAiInput.focus();
+    });
+  }
+
+  if (arenaAiForm) {
+    arenaAiForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = arenaAiInput ? arenaAiInput.value.trim() : "";
+      if (!val) return;
+      if (arenaAiInput) arenaAiInput.value = "";
+      sendArenaAiMessage(val);
+    });
+  }
+
+  if (arenaAiChips) {
+    arenaAiChips.querySelectorAll("[data-arena-ai-prompt]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        sendArenaAiMessage(chip.getAttribute("data-arena-ai-prompt"));
+      });
     });
   }
 
@@ -2162,7 +2710,7 @@
   if (arenaRunBtn) arenaRunBtn.addEventListener("click", () => judgeCode(false));
   if (arenaSubmitBtn) arenaSubmitBtn.addEventListener("click", () => judgeCode(true));
 
-  // Direct "Solve Now" links from Dashboard Home -> opens exact problem in LeetCode IDE
+  // Direct "Solve Now" & "Save" buttons on Dashboard Home Popular Coding Problems
   document.querySelectorAll("[data-open-problem]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const pid = Number(btn.getAttribute("data-open-problem")) || 1;
@@ -2171,9 +2719,38 @@
     });
   });
 
+  document.querySelectorAll("[data-save-problem]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const pid = Number(btn.getAttribute("data-save-problem")) || 1;
+      const prob = ARENA_PROBLEMS.find((p) => p.id === pid);
+      toggleArenaStar(pid, prob ? prob.title : "Problem");
+    });
+  });
+
   // ==================== OPPORTUNITIES ENGINE (HACKATHONS & JOBS SEPARATE) ====================
   const OPP_HACKATHONS = Array.isArray(window.OPP_HACKATHONS) ? window.OPP_HACKATHONS : [];
   const OPP_JOBS = Array.isArray(window.OPP_JOBS) ? window.OPP_JOBS : [];
+  const oppLiveData = { hackathons: [], jobs: [], sources: [], syncedOnce: false };
+
+  function mergeOppLists(liveArr, baseArr) {
+    const seen = new Set();
+    const out = [];
+    for (const item of [...liveArr, ...baseArr]) {
+      const key = String(item.title || "").trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      out.push(item);
+    }
+    return out;
+  }
+
+  function getActiveHackathons() {
+    return mergeOppLists(oppLiveData.hackathons, OPP_HACKATHONS);
+  }
+
+  function getActiveJobs() {
+    return mergeOppLists(oppLiveData.jobs, OPP_JOBS);
+  }
 
   const oppState = {
     activeTab: "hackathons",
@@ -2188,6 +2765,8 @@
   const oppSearchInput = document.getElementById("opp-search-input");
   const oppCatPills = document.getElementById("opp-cat-pills");
   const oppResultLabel = document.getElementById("opp-result-label");
+  const oppLiveStatus = document.getElementById("opp-live-status");
+  const oppSyncBtn = document.getElementById("opp-sync-btn");
   const oppCardsGrid = document.getElementById("opp-cards-grid");
 
   const oppDetailModal = document.getElementById("opp-detail-modal");
@@ -2197,6 +2776,7 @@
   const oppModalSub = document.getElementById("opp-modal-sub");
   const oppModalBody = document.getElementById("opp-modal-body");
   const oppModalTeamforge = document.getElementById("opp-modal-teamforge");
+  const oppModalSaveBtn = document.getElementById("opp-modal-save-btn");
   const oppModalLink = document.getElementById("opp-modal-link");
 
   function closeOppModal() {
@@ -2205,6 +2785,22 @@
 
   function openOppModal(item, isHack) {
     if (!oppDetailModal) return;
+    const savedKey = `${isHack ? "hack" : "job"}:${item.id}`;
+    if (oppModalSaveBtn) {
+      const syncModalSave = () => {
+        const isSaved = typeof oppSavedMap !== "undefined" && Boolean(oppSavedMap[savedKey]);
+        oppModalSaveBtn.classList.toggle("saved", isSaved);
+        oppModalSaveBtn.innerHTML = isSaved ? "&#9733; Saved" : "&#9734; Save";
+      };
+      syncModalSave();
+      oppModalSaveBtn.onclick = () => {
+        if (typeof toggleSavedOpportunity === "function") {
+          toggleSavedOpportunity(savedKey, item.title);
+          syncModalSave();
+          renderOpportunities();
+        }
+      };
+    }
     if (oppModalBadge) {
       oppModalBadge.textContent = isHack ? `${item.status} • ${item.mode}` : `${item.type} • ${item.status}`;
       oppModalBadge.className = `opp-status-pill${isHack ? "" : " job"}`;
@@ -2278,8 +2874,10 @@
   function renderOpportunities() {
     if (!oppCardsGrid) return;
     const isHack = oppState.activeTab === "hackathons";
-    if (oppCountHackathons) oppCountHackathons.textContent = `${OPP_HACKATHONS.length} Live`;
-    if (oppCountJobs) oppCountJobs.textContent = `${OPP_JOBS.length} Open`;
+    const allHackathons = getActiveHackathons();
+    const allJobs = getActiveJobs();
+    if (oppCountHackathons) oppCountHackathons.textContent = `${allHackathons.length} Live`;
+    if (oppCountJobs) oppCountJobs.textContent = `${allJobs.length} Open`;
 
     if (oppTabHackathons) {
       oppTabHackathons.classList.toggle("active", isHack);
@@ -2292,7 +2890,7 @@
 
     renderOppCategoryPills();
 
-    const source = isHack ? OPP_HACKATHONS : OPP_JOBS;
+    const source = isHack ? allHackathons : allJobs;
     const q = oppState.search.trim().toLowerCase();
     const filtered = source.filter((item) => {
       const matchCat =
@@ -2340,7 +2938,7 @@
           </div>
         </div>
         <div class="opp-card-actions">
-          <button type="button" class="opp-save-btn${isSaved ? " saved" : ""}" title="Save bookmark">${isSaved ? "★" : "☆"}</button>
+          <button type="button" class="opp-save-btn${isSaved ? " saved" : ""}" title="Save bookmark">${isSaved ? "&#9733; Saved" : "&#9734; Save"}</button>
           <button type="button" class="btn-opp-sec">Full Details</button>
           <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="btn-opp-pri">${item.linkLabel} &#8599;</a>
         </div>
@@ -2379,6 +2977,50 @@
       oppState.search = e.target.value;
       renderOpportunities();
     });
+  }
+
+  async function syncLiveOpportunities(forceRefresh = false) {
+    if (oppSyncBtn) {
+      oppSyncBtn.disabled = true;
+      oppSyncBtn.textContent = "Syncing...";
+    }
+    if (oppLiveStatus && forceRefresh) oppLiveStatus.textContent = "Fetching live feeds...";
+    try {
+      const url = `/api/opportunities/live${forceRefresh ? "?refresh=1" : ""}`;
+      const res = await fetch(url);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.ok) {
+          oppLiveData.hackathons = Array.isArray(data.hackathons) ? data.hackathons : [];
+          oppLiveData.jobs = Array.isArray(data.jobs) ? data.jobs : [];
+          oppLiveData.sources = Array.isArray(data.sources) ? data.sources : [];
+          oppLiveData.syncedOnce = true;
+
+          const srcTxt = oppLiveData.sources.length ? oppLiveData.sources.join(", ") : "Curated Feeds";
+          if (oppLiveStatus) {
+            oppLiveStatus.textContent = `Live Sync ✓ (${srcTxt})`;
+          }
+          renderOpportunities();
+          populateHackathonDatalist();
+          if (forceRefresh) {
+            showToast(
+              `Synced ${oppLiveData.hackathons.length} live hackathons & ${oppLiveData.jobs.length} live jobs ✓`
+            );
+          }
+        }
+      }
+    } catch (_) {
+      if (oppLiveStatus) oppLiveStatus.textContent = "Showing curated opportunities";
+    } finally {
+      if (oppSyncBtn) {
+        oppSyncBtn.disabled = false;
+        oppSyncBtn.innerHTML = "&#8635; Sync Live Feed";
+      }
+    }
+  }
+
+  if (oppSyncBtn) {
+    oppSyncBtn.addEventListener("click", () => syncLiveOpportunities(true));
   }
 
   if (oppModalClose) oppModalClose.addEventListener("click", closeOppModal);
@@ -2535,12 +3177,11 @@
 
   const tfTabListings = document.getElementById("tf-tab-listings");
   const tfTabMine = document.getElementById("tf-tab-mine");
-  const tfTabCreate = document.getElementById("tf-tab-create");
-  const tfCreateTabLabel = document.getElementById("tf-create-tab-label");
   const tfCountListings = document.getElementById("tf-count-listings");
   const tfCountMine = document.getElementById("tf-count-mine");
   const tfListingsPanel = document.getElementById("tf-listings-panel");
   const tfMinePanel = document.getElementById("tf-mine-panel");
+  const tfMineListWrap = document.getElementById("tf-mine-list-wrap");
   const tfMineLabel = document.getElementById("tf-mine-label");
   const tfMineNewBtn = document.getElementById("tf-mine-new-btn");
   const tfMineGrid = document.getElementById("tf-mine-grid");
@@ -2590,18 +3231,17 @@
   function populateHackathonDatalist() {
     if (!tfHackathonOptions) return;
     tfHackathonOptions.innerHTML = "";
-    OPP_HACKATHONS.forEach((h) => {
+    getActiveHackathons().forEach((h) => {
       const opt = document.createElement("option");
       opt.value = h.title;
       tfHackathonOptions.appendChild(opt);
     });
   }
 
-  function switchTeamForgeTab(tabKey) {
+  function switchTeamForgeTab(tabKey, showFormInsideMine = false) {
     tfState.activeTab = tabKey;
     const isList = tabKey === "listings";
     const isMine = tabKey === "mine";
-    const isCreate = tabKey === "create";
 
     if (tfTabListings) {
       tfTabListings.classList.toggle("active", isList);
@@ -2611,20 +3251,18 @@
       tfTabMine.classList.toggle("active", isMine);
       tfTabMine.setAttribute("aria-selected", String(isMine));
     }
-    if (tfTabCreate) {
-      tfTabCreate.classList.toggle("active", isCreate);
-      tfTabCreate.setAttribute("aria-selected", String(isCreate));
-    }
     if (tfListingsPanel) tfListingsPanel.classList.toggle("hidden", !isList);
     if (tfMinePanel) tfMinePanel.classList.toggle("hidden", !isMine);
-    if (tfCreatePanel) tfCreatePanel.classList.toggle("hidden", !isCreate);
+    if (isMine) {
+      if (tfMineListWrap) tfMineListWrap.classList.toggle("hidden", showFormInsideMine);
+      if (tfCreatePanel) tfCreatePanel.classList.toggle("hidden", !showFormInsideMine);
+    }
   }
 
   function resetCreateFormMode() {
     tfState.editingId = null;
     if (tfCreateForm) tfCreateForm.reset();
     if (tfRolePicker) tfRolePicker.querySelectorAll(".tf-pick-chip").forEach((c) => c.classList.remove("active"));
-    if (tfCreateTabLabel) tfCreateTabLabel.textContent = "Create Listing";
     if (tfCreateHeading) tfCreateHeading.textContent = "Create Hackathon Team Listing";
     if (tfCreateSub) {
       tfCreateSub.textContent =
@@ -2636,15 +3274,14 @@
 
   function openTeamForgeCreate(prefillHackathon) {
     resetCreateFormMode();
-    switchTeamForgeTab("create");
+    switchTeamForgeTab("mine", true);
     if (tfInHackathon && prefillHackathon) tfInHackathon.value = prefillHackathon;
     if (tfInLead) tfInLead.value = state.userName || "Rohan Sharma";
   }
 
   function openTeamForgeEdit(item) {
     tfState.editingId = item.id;
-    switchTeamForgeTab("create");
-    if (tfCreateTabLabel) tfCreateTabLabel.textContent = "Edit Listing";
+    switchTeamForgeTab("mine", true);
     if (tfCreateHeading) tfCreateHeading.textContent = `Edit Listing: ${item.project}`;
     if (tfCreateSub) {
       tfCreateSub.textContent = "Update roles needed, team member count, deadline, or project description anytime.";
@@ -2752,7 +3389,16 @@
 
     const delBtn = card.querySelector(".tf-del-btn");
     if (delBtn) {
-      delBtn.addEventListener("click", () => {
+      delBtn.addEventListener("click", async () => {
+        if (authToken) {
+          const res = await apiRequest(`/api/teamforge/${encodeURIComponent(item.id)}`, {
+            method: "DELETE",
+          });
+          if (res.status >= 400) {
+            showToast(res.data?.error || "Could not delete listing.");
+            return;
+          }
+        }
         tfListings = tfListings.filter((x) => x.id !== item.id);
         if (tfState.editingId === item.id) resetCreateFormMode();
         saveTfListings();
@@ -2818,19 +3464,17 @@
   }
 
   if (tfTabListings) tfTabListings.addEventListener("click", () => switchTeamForgeTab("listings"));
-  if (tfTabMine) tfTabMine.addEventListener("click", () => switchTeamForgeTab("mine"));
-  if (tfMineNewBtn) tfMineNewBtn.addEventListener("click", () => openTeamForgeCreate(""));
-  if (tfTabCreate) {
-    tfTabCreate.addEventListener("click", () => {
-      if (!tfState.editingId) openTeamForgeCreate("");
-      else switchTeamForgeTab("create");
+  if (tfTabMine) {
+    tfTabMine.addEventListener("click", () => {
+      resetCreateFormMode();
+      switchTeamForgeTab("mine", false);
     });
   }
+  if (tfMineNewBtn) tfMineNewBtn.addEventListener("click", () => openTeamForgeCreate(""));
   if (tfCancelCreate) {
     tfCancelCreate.addEventListener("click", () => {
-      const wasEditing = Boolean(tfState.editingId);
       resetCreateFormMode();
-      switchTeamForgeTab(wasEditing ? "mine" : "listings");
+      switchTeamForgeTab("mine", false);
     });
   }
 
@@ -2859,7 +3503,7 @@
   }
 
   if (tfCreateForm) {
-    tfCreateForm.addEventListener("submit", (e) => {
+    tfCreateForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const selectedRoles = Array.from(tfRolePicker ? tfRolePicker.querySelectorAll(".tf-pick-chip.active") : []).map(
         (c) => c.getAttribute("data-role")
@@ -2883,7 +3527,7 @@
       const payload = {
         hackathon: tfInHackathon?.value.trim() || "Upcoming Hackathon",
         project: tfInProject?.value.trim() || "New Hackathon Squad",
-        lead: tfInLead?.value.trim() || state.userName || "Developer",
+        lead: tfInLead?.value.trim() || state.user?.name || userProfile?.name || "Developer",
         currentMembers: curMem,
         maxMembers: maxMem,
         mode: tfInMode?.value || "Online",
@@ -2895,9 +3539,21 @@
       };
 
       if (tfState.editingId) {
+        let savedItem = null;
+        if (authToken) {
+          const res = await apiRequest(`/api/teamforge/${encodeURIComponent(tfState.editingId)}`, {
+            method: "PUT",
+            body: payload,
+          });
+          if (res.status >= 400) {
+            showToast(res.data?.error || "Could not update listing.");
+            return;
+          }
+          if (res.ok && res.data?.listing) savedItem = res.data.listing;
+        }
         const idx = tfListings.findIndex((x) => x.id === tfState.editingId);
         if (idx !== -1) {
-          tfListings[idx] = {
+          tfListings[idx] = savedItem || {
             ...tfListings[idx],
             ...payload,
             updatedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
@@ -2909,12 +3565,19 @@
         renderTeamForgeListings();
         showToast(`"${payload.project}" updated ✓`);
       } else {
-        const newListing = {
-          id: `tf-${Date.now()}`,
-          ...payload,
-          applicants: 0,
-          isMine: true,
-        };
+        let newListing = null;
+        if (authToken) {
+          const res = await apiRequest("/api/teamforge", { method: "POST", body: payload });
+          if (res.ok && res.data?.listing) newListing = res.data.listing;
+        }
+        if (!newListing) {
+          newListing = {
+            id: `tf-${Date.now()}`,
+            ...payload,
+            applicants: 0,
+            isMine: true,
+          };
+        }
         tfListings.unshift(newListing);
         saveTfListings();
         resetCreateFormMode();
@@ -2934,15 +3597,35 @@
   }
 
   if (tfJoinForm) {
-    tfJoinForm.addEventListener("submit", (e) => {
+    tfJoinForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!tfState.activeJoinId) return;
-      tfAppliedMap[tfState.activeJoinId] = true;
+      const joinId = tfState.activeJoinId;
+      const applicantPayload = {
+        name: tfJoinName?.value.trim() || userProfile?.name || state.user?.name || "Developer",
+        role: tfJoinRole?.value.trim() || "Full Stack Developer",
+        note: tfJoinNote?.value.trim() || "",
+      };
+
+      if (authToken) {
+        const res = await apiRequest(`/api/teamforge/${encodeURIComponent(joinId)}/apply`, {
+          method: "POST",
+          body: applicantPayload,
+        });
+        if (res.ok && res.data?.listing) {
+          const idx = tfListings.findIndex((x) => x.id === joinId);
+          if (idx !== -1) tfListings[idx] = res.data.listing;
+        }
+      } else {
+        const targetLocal = tfListings.find((x) => x.id === joinId);
+        if (targetLocal) targetLocal.applicants = (targetLocal.applicants || 0) + 1;
+      }
+
+      tfAppliedMap[joinId] = true;
       try {
         localStorage.setItem(TF_APPLIED_KEY, JSON.stringify(tfAppliedMap));
       } catch (_) {}
-      const target = tfListings.find((x) => x.id === tfState.activeJoinId);
-      if (target) target.applicants = (target.applicants || 0) + 1;
+      const target = tfListings.find((x) => x.id === joinId);
       saveTfListings();
       closeTfJoinModal();
       renderTeamForgeListings();
@@ -3017,6 +3700,7 @@
     return {
       defaultLang: "javascript",
       fontSize: "13.5px",
+      geminiApiKey: "",
       alertHack: true,
       alertTeam: true,
       publicProfile: true,
@@ -3035,8 +3719,14 @@
       track: "Full-Stack & Placements 2027",
       skills: "JavaScript, React, Python, Node.js, DSA, SQL",
       github: "https://github.com",
+      xUrl: "https://x.com",
       linkedin: "https://linkedin.com",
+      portfolio: "https://devprep.dev",
       bio: "Full-stack & AI developer building DSA consistency, open-source tools, and winning hackathon products.",
+      codingPlatforms: [
+        { name: "LeetCode", handle: "150+ Problems Solved", url: "https://leetcode.com" },
+        { name: "HackerRank", handle: "5★ Problem Solving", url: "https://www.hackerrank.com" },
+      ],
     };
   })();
 
@@ -3048,8 +3738,12 @@
 
   function toggleSavedOpportunity(key, title) {
     oppSavedMap[key] = !oppSavedMap[key];
+    if (!oppSavedMap[key]) delete oppSavedMap[key];
     saveOppBookmarks();
     updateSavedBadge();
+    if (authToken) {
+      apiRequest("/api/saved/toggle", { method: "POST", body: { key } });
+    }
     showToast(oppSavedMap[key] ? `Saved "${title}" to bookmarks ★` : `Removed "${title}" from Saved`);
   }
 
@@ -3154,13 +3848,13 @@
     }
 
     if (progRoadmapSummary) {
-      const spDone = spState.roadmap ? spState.roadmap.completed.size : 0;
-      const spTotal = spState.roadmap ? spState.roadmap.phases.length : 0;
+      const spDone = spState.hasGenerated ? spState.modules.filter((m) => m.done).length : 0;
+      const spTotal = spState.hasGenerated ? spState.modules.length : 0;
       progRoadmapSummary.innerHTML = `
         <div>
-          <strong style="font-size:13.5px;">${spState.roadmap ? spState.roadmap.title : "SkillPath AI Learning Track"}</strong>
+          <strong style="font-size:13.5px;">${spState.hasGenerated ? spState.activeTopicTitle : "SkillPath AI Learning Track"}</strong>
           <div style="font-size:12px;color:#64748b;">${
-            spState.roadmap ? `${spDone}/${spTotal} phases completed` : "Chat with SkillPath AI to design your custom roadmap"
+            spState.hasGenerated ? `${spDone}/${spTotal} modules completed (${spState.level})` : "Chat with SkillPath AI to design your custom roadmap"
           }</div>
         </div>
         <button type="button" class="btn-opp-pri" id="prog-open-sp" style="flex:0 0 auto;padding:7px 14px;">Open SkillPath AI &rarr;</button>
@@ -3192,7 +3886,7 @@
         });
       }
     });
-    OPP_HACKATHONS.forEach((h) => {
+    getActiveHackathons().forEach((h) => {
       if (oppSavedMap[`hack:${h.id}`]) {
         entries.push({
           kind: "hackathon",
@@ -3204,7 +3898,7 @@
         });
       }
     });
-    OPP_JOBS.forEach((j) => {
+    getActiveJobs().forEach((j) => {
       if (oppSavedMap[`job:${j.id}`]) {
         entries.push({
           kind: "job",
@@ -3256,11 +3950,19 @@
       const remBtn = card.querySelector(".saved-rem-btn");
       if (remBtn) {
         remBtn.addEventListener("click", () => {
-          if (item.kind === "problem") delete arenaState.stars[item.id];
-          else delete oppSavedMap[item.key];
-          saveOppBookmarks();
+          if (item.kind === "problem") {
+            if (arenaState.stars[item.id]) toggleArenaStar(item.id, item.title);
+          } else {
+            delete oppSavedMap[item.key];
+            saveOppBookmarks();
+            if (authToken) {
+              apiRequest("/api/saved/toggle", { method: "POST", body: { key: item.key } });
+            }
+            renderOpportunities();
+            updateSavedBadge();
+            showToast("Removed from Saved");
+          }
           renderSavedPanel();
-          showToast("Removed from Saved");
         });
       }
       const openBtn = card.querySelector(".saved-open-btn");
@@ -3346,6 +4048,9 @@
         rBtn.addEventListener("click", () => {
           n.unread = false;
           saveNotifs();
+          if (authToken) {
+            apiRequest(`/api/notifications/${encodeURIComponent(n.id)}/read`, { method: "PATCH" });
+          }
           renderNotificationsPanel();
         });
       }
@@ -3354,6 +4059,9 @@
         gBtn.addEventListener("click", () => {
           n.unread = false;
           saveNotifs();
+          if (authToken) {
+            apiRequest(`/api/notifications/${encodeURIComponent(n.id)}/read`, { method: "PATCH" });
+          }
           updateNotifBadges();
           navigateTo(n.nav || "dashboard");
         });
@@ -3377,6 +4085,9 @@
     notifMarkAllBtn.addEventListener("click", () => {
       notifList.forEach((n) => (n.unread = false));
       saveNotifs();
+      if (authToken) {
+        apiRequest("/api/notifications/read-all", { method: "POST" });
+      }
       renderNotificationsPanel();
       showToast("All notifications marked as read ✓");
     });
@@ -3389,6 +4100,9 @@
   const setAlertHack = document.getElementById("set-alert-hack");
   const setAlertTeam = document.getElementById("set-alert-team");
   const setPublicProfile = document.getElementById("set-public-profile");
+  const setGeminiKey = document.getElementById("set-gemini-key");
+  const setAiTestBtn = document.getElementById("set-ai-test-btn");
+  const setAiStatus = document.getElementById("set-ai-status");
   const setResetBtn = document.getElementById("set-reset-btn");
   const setSaveBtn = document.getElementById("set-save-btn");
 
@@ -3406,6 +4120,7 @@
     if (setDarkToggle) setDarkToggle.checked = document.body.classList.contains("dark-mode");
     if (setDefaultLang) setDefaultLang.value = appSettings.defaultLang || "javascript";
     if (setFontSize) setFontSize.value = appSettings.fontSize || "13.5px";
+    if (setGeminiKey) setGeminiKey.value = appSettings.geminiApiKey || "";
     if (setAlertHack) setAlertHack.checked = appSettings.alertHack !== false;
     if (setAlertTeam) setAlertTeam.checked = appSettings.alertTeam !== false;
     if (setPublicProfile) setPublicProfile.checked = appSettings.publicProfile !== false;
@@ -3417,11 +4132,35 @@
     });
   }
 
+  if (setAiTestBtn) {
+    setAiTestBtn.addEventListener("click", async () => {
+      appSettings.geminiApiKey = setGeminiKey?.value.trim() || "";
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(appSettings));
+      } catch (_) {}
+      if (authToken) {
+        apiRequest("/api/settings", { method: "PUT", body: appSettings });
+      }
+      if (setAiStatus) setAiStatus.textContent = "Testing Gemini AI connection...";
+      const res = await callDevPrepAI({ chatInput: "Say hi to DevPrep student in 1 short sentence.", section: "mentor" });
+      if (res.ok) {
+        if (setAiStatus) setAiStatus.textContent = "Connected ✓ Live Gemini AI is active!";
+        showToast("Gemini AI connected successfully ✓");
+      } else {
+        if (setAiStatus) {
+          setAiStatus.textContent = `Not connected (${res.error || "Check API key or server"}). Using built-in AI fallback.`;
+        }
+        showToast("Gemini AI check failed — verify API key.");
+      }
+    });
+  }
+
   if (setSaveBtn) {
-    setSaveBtn.addEventListener("click", () => {
+    setSaveBtn.addEventListener("click", async () => {
       appSettings = {
         defaultLang: setDefaultLang?.value || "javascript",
         fontSize: setFontSize?.value || "13.5px",
+        geminiApiKey: setGeminiKey?.value.trim() || "",
         alertHack: Boolean(setAlertHack?.checked),
         alertTeam: Boolean(setAlertTeam?.checked),
         publicProfile: Boolean(setPublicProfile?.checked),
@@ -3429,6 +4168,9 @@
       try {
         localStorage.setItem(SETTINGS_KEY, JSON.stringify(appSettings));
       } catch (_) {}
+      if (authToken) {
+        await apiRequest("/api/settings", { method: "PUT", body: appSettings });
+      }
       applySettingsToWorkspace();
       showToast("Settings saved ✓");
     });
@@ -3455,6 +4197,12 @@
   const profCardSkills = document.getElementById("prof-card-skills");
   const profCardStats = document.getElementById("prof-card-stats");
   const profCardLinks = document.getElementById("prof-card-links");
+  const profCardPlatforms = document.getElementById("prof-card-platforms");
+  const profSummaryCard = document.getElementById("prof-summary-card");
+  const profEditCard = document.getElementById("prof-edit-card");
+  const profOpenEditBtn = document.getElementById("prof-open-edit-btn");
+  const profCloseEditBtn = document.getElementById("prof-close-edit-btn");
+  const profCancelEditBtn = document.getElementById("prof-cancel-edit-btn");
   const profEditForm = document.getElementById("prof-edit-form");
   const profInName = document.getElementById("prof-in-name");
   const profInSub = document.getElementById("prof-in-sub");
@@ -3462,8 +4210,15 @@
   const profInTrack = document.getElementById("prof-in-track");
   const profInSkills = document.getElementById("prof-in-skills");
   const profInGithub = document.getElementById("prof-in-github");
+  const profInX = document.getElementById("prof-in-x");
   const profInLinkedin = document.getElementById("prof-in-linkedin");
+  const profInPortfolio = document.getElementById("prof-in-portfolio");
   const profInBio = document.getElementById("prof-in-bio");
+  const profPlatName = document.getElementById("prof-plat-name");
+  const profPlatCustom = document.getElementById("prof-plat-custom");
+  const profPlatHandle = document.getElementById("prof-plat-handle");
+  const profPlatUrl = document.getElementById("prof-plat-url");
+  const profPlatAddBtn = document.getElementById("prof-plat-add-btn");
 
   function syncProfileHeader() {
     const dashSidebarSub = document.getElementById("dash-sidebar-sub");
@@ -3510,8 +4265,46 @@
     if (profCardLinks) {
       profCardLinks.innerHTML = `
         ${userProfile.github ? `<a href="${userProfile.github}" target="_blank" rel="noopener noreferrer" class="btn-opp-sec" style="flex:0 0 auto;">GitHub &#8599;</a>` : ""}
+        ${userProfile.xUrl ? `<a href="${userProfile.xUrl}" target="_blank" rel="noopener noreferrer" class="btn-opp-sec" style="flex:0 0 auto;">X (Twitter) &#8599;</a>` : ""}
         ${userProfile.linkedin ? `<a href="${userProfile.linkedin}" target="_blank" rel="noopener noreferrer" class="btn-opp-sec" style="flex:0 0 auto;">LinkedIn &#8599;</a>` : ""}
+        ${userProfile.portfolio ? `<a href="${userProfile.portfolio}" target="_blank" rel="noopener noreferrer" class="btn-opp-pri" style="flex:0 0 auto;">Portfolio &#8599;</a>` : ""}
       `;
+    }
+
+    if (profCardPlatforms) {
+      const platforms = Array.isArray(userProfile.codingPlatforms) ? userProfile.codingPlatforms : [];
+      profCardPlatforms.innerHTML = "";
+      if (platforms.length === 0) {
+        profCardPlatforms.innerHTML = `<span style="font-size:12px;color:#64748b;">No coding platforms added yet. Add yours using the form on the right!</span>`;
+      } else {
+        platforms.forEach((plat, idx) => {
+          const row = document.createElement("div");
+          row.className = "prof-plat-row";
+          row.innerHTML = `
+            <div class="prof-plat-meta">
+              <strong>${plat.name}</strong>
+              <span>${plat.handle || "Active Coder"}</span>
+            </div>
+            <div class="prof-plat-acts">
+              ${plat.url ? `<a href="${plat.url}" target="_blank" rel="noopener noreferrer" class="btn-opp-sec" style="flex:0 0 auto;padding:5px 10px;">Profile &#8599;</a>` : ""}
+              <button type="button" class="prof-plat-del" title="Remove platform">&times;</button>
+            </div>
+          `;
+          const delBtn = row.querySelector(".prof-plat-del");
+          if (delBtn) {
+            delBtn.addEventListener("click", () => {
+              userProfile.codingPlatforms.splice(idx, 1);
+              try {
+                localStorage.setItem(PROFILE_KEY, JSON.stringify(userProfile));
+              } catch (_) {}
+              persistProfileToServer();
+              renderProfilePanel();
+              showToast(`Removed ${plat.name}`);
+            });
+          }
+          profCardPlatforms.appendChild(row);
+        });
+      }
     }
 
     if (profInName) profInName.value = activeName;
@@ -3520,31 +4313,174 @@
     if (profInTrack) profInTrack.value = userProfile.track || "";
     if (profInSkills) profInSkills.value = userProfile.skills || "";
     if (profInGithub) profInGithub.value = userProfile.github || "";
+    if (profInX) profInX.value = userProfile.xUrl || "";
     if (profInLinkedin) profInLinkedin.value = userProfile.linkedin || "";
+    if (profInPortfolio) profInPortfolio.value = userProfile.portfolio || "";
     if (profInBio) profInBio.value = userProfile.bio || "";
   }
 
+  function setProfileEditMode(isEditing) {
+    if (profSummaryCard) profSummaryCard.classList.toggle("hidden", isEditing);
+    if (profEditCard) profEditCard.classList.toggle("hidden", !isEditing);
+  }
+
+  if (profOpenEditBtn) {
+    profOpenEditBtn.addEventListener("click", () => {
+      renderProfilePanel();
+      setProfileEditMode(true);
+    });
+  }
+  if (profCloseEditBtn) profCloseEditBtn.addEventListener("click", () => setProfileEditMode(false));
+  if (profCancelEditBtn) profCancelEditBtn.addEventListener("click", () => setProfileEditMode(false));
+
+  if (profPlatName && profPlatCustom) {
+    profPlatName.addEventListener("change", () => {
+      profPlatCustom.classList.toggle("hidden", profPlatName.value !== "Custom");
+    });
+  }
+
+  async function persistProfileToServer() {
+    if (!authToken) return;
+    await apiRequest("/api/profile", { method: "PUT", body: userProfile });
+  }
+
+  if (profPlatAddBtn) {
+    profPlatAddBtn.addEventListener("click", () => {
+      const selected = profPlatName?.value || "LeetCode";
+      const finalName = selected === "Custom" ? profPlatCustom?.value.trim() || "Coding Platform" : selected;
+      const handle = profPlatHandle?.value.trim() || "Active Profile";
+      const url = profPlatUrl?.value.trim() || "";
+      if (!url && !handle) {
+        showToast("Enter your username/stats or platform URL first.");
+        return;
+      }
+      if (!Array.isArray(userProfile.codingPlatforms)) userProfile.codingPlatforms = [];
+      userProfile.codingPlatforms.push({ name: finalName, handle, url });
+      try {
+        localStorage.setItem(PROFILE_KEY, JSON.stringify(userProfile));
+      } catch (_) {}
+      persistProfileToServer();
+      if (profPlatHandle) profPlatHandle.value = "";
+      if (profPlatUrl) profPlatUrl.value = "";
+      if (profPlatCustom) profPlatCustom.value = "";
+      renderProfilePanel();
+      showToast(`Added ${finalName} to your profile ✓`);
+    });
+  }
+
   if (profEditForm) {
-    profEditForm.addEventListener("submit", (e) => {
+    profEditForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       userProfile = {
+        ...userProfile,
         name: profInName?.value.trim() || "Rohan Sharma",
         sub: profInSub?.value.trim() || "B.Tech CSE • 3rd Year",
         email: profInEmail?.value.trim() || "rohan@devprep.dev",
         track: profInTrack?.value.trim() || "Full-Stack & Placements",
         skills: profInSkills?.value.trim() || "JavaScript, React, DSA",
         github: profInGithub?.value.trim() || "",
+        xUrl: profInX?.value.trim() || "",
         linkedin: profInLinkedin?.value.trim() || "",
+        portfolio: profInPortfolio?.value.trim() || "",
         bio: profInBio?.value.trim() || "",
+        codingPlatforms: Array.isArray(userProfile.codingPlatforms) ? userProfile.codingPlatforms : [],
       };
       try {
         localStorage.setItem(PROFILE_KEY, JSON.stringify(userProfile));
       } catch (_) {}
-      state.user = { name: userProfile.name, email: userProfile.email };
+      await persistProfileToServer();
+      state.user = { id: state.user?.id, name: userProfile.name, email: userProfile.email };
       syncProfileHeader();
       renderProfilePanel();
+      setProfileEditMode(false);
       showToast("Profile updated ✓");
     });
+  }
+
+  function applyBootstrapData(boot) {
+    if (!boot || !boot.user) return;
+    userProfile = {
+      name: boot.user.name || "Rohan Sharma",
+      sub: boot.user.sub || "B.Tech CSE • 3rd Year",
+      email: boot.user.email || "rohan@devprep.dev",
+      track: boot.user.track || "Full-Stack & Placements",
+      skills: boot.user.skills || "JavaScript, React, DSA",
+      github: boot.user.github || "",
+      xUrl: boot.user.xUrl || "",
+      linkedin: boot.user.linkedin || "",
+      portfolio: boot.user.portfolio || "",
+      bio: boot.user.bio || "",
+      codingPlatforms: Array.isArray(boot.user.codingPlatforms) ? boot.user.codingPlatforms : [],
+    };
+    appSettings = {
+      ...appSettings,
+      ...(boot.user.settings || {}),
+    };
+    state.user = { id: boot.user.id, name: userProfile.name, email: userProfile.email };
+    state.isFreeUnlocked = true;
+
+    arenaState.stars = boot.arena?.stars && typeof boot.arena.stars === "object" ? boot.arena.stars : {};
+    arenaState.submissions =
+      boot.arena?.submissions && typeof boot.arena.submissions === "object" ? boot.arena.submissions : {};
+    const solvedSet = new Set(Array.isArray(boot.arena?.solvedIds) ? boot.arena.solvedIds : []);
+    ARENA_PROBLEMS.forEach((p) => {
+      p.solved = solvedSet.has(p.id);
+    });
+
+    oppSavedMap = boot.savedOpps && typeof boot.savedOpps === "object" ? boot.savedOpps : {};
+    if (Array.isArray(boot.teamforge)) tfListings = boot.teamforge;
+    Object.keys(tfAppliedMap).forEach((k) => delete tfAppliedMap[k]);
+    Object.assign(tfAppliedMap, boot.appliedMap && typeof boot.appliedMap === "object" ? boot.appliedMap : {});
+    if (Array.isArray(boot.notifications)) notifList = boot.notifications;
+
+    if (boot.skillpath && boot.skillpath.hasGenerated) {
+      spState.hasGenerated = true;
+      spState.pendingTopic = "";
+      spState.activeTopicTitle = boot.skillpath.title || "Custom Learning Path";
+      spState.level = boot.skillpath.level || "Beginner";
+      spState.timeline = boot.skillpath.timeline || "4 Weeks";
+      spState.modules = Array.isArray(boot.skillpath.modules) ? boot.skillpath.modules : [];
+      if (spAgentStage) spAgentStage.textContent = "Path Generated ✓";
+      if (spStarterChips) spStarterChips.classList.add("hidden");
+      renderGeneratedRoadmap(false);
+    } else {
+      resetSkillPathChat();
+    }
+
+    try {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(userProfile));
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(appSettings));
+      localStorage.setItem(TF_APPLIED_KEY, JSON.stringify(tfAppliedMap));
+    } catch (_) {}
+    saveArenaStars();
+    saveOppBookmarks();
+    saveTfListings();
+    saveNotifs();
+
+    applySettingsToWorkspace();
+    syncProfileHeader();
+    syncAccessUI();
+    syncHomeProblemSaveButtons();
+    renderArenaTable();
+    renderOpportunities();
+    renderTeamForgeListings();
+    updateSavedBadge();
+    updateNotifBadges();
+    renderProfilePanel();
+    renderProgressPanel();
+    renderSavedPanel();
+    syncSettingsPanel();
+  }
+
+  async function restoreSessionFromServer() {
+    if (!authToken) return;
+    const res = await apiRequest("/api/bootstrap");
+    if (res.ok && res.data?.bootstrap) {
+      applyBootstrapData(res.data.bootstrap);
+      if (state.currentView === "home") showView("dashboard");
+    } else if (res.status === 401) {
+      saveAuthToken("");
+    }
   }
 
   // Initialize UI
@@ -3552,11 +4488,14 @@
   syncProfileHeader();
   syncAccessUI();
   resetSkillPathChat();
+  syncHomeProblemSaveButtons();
   renderArenaTable();
   renderOpportunities();
+  syncLiveOpportunities(false);
   populateHackathonDatalist();
   renderTeamForgeListings();
   updateSavedBadge();
   updateNotifBadges();
   showView("home");
+  restoreSessionFromServer();
 })();

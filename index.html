@@ -1098,7 +1098,10 @@
                     <p>Array &bull; Hash Table</p>
                     <div class="dp-foot">
                       <span>2.4K solved</span>
-                      <button type="button" class="btn-dp-solve" data-open-problem="1">Solve Now</button>
+                      <div class="dp-actions">
+                        <button type="button" class="dp-save-btn" data-save-problem="1" title="Save problem">&#9734; Save</button>
+                        <button type="button" class="btn-dp-solve" data-open-problem="1">Solve Now</button>
+                      </div>
                     </div>
                   </div>
 
@@ -1110,7 +1113,10 @@
                     <p>String &bull; Sliding Window</p>
                     <div class="dp-foot">
                       <span>1.8K solved</span>
-                      <button type="button" class="btn-dp-solve" data-open-problem="2">Solve Now</button>
+                      <div class="dp-actions">
+                        <button type="button" class="dp-save-btn" data-save-problem="2" title="Save problem">&#9734; Save</button>
+                        <button type="button" class="btn-dp-solve" data-open-problem="2">Solve Now</button>
+                      </div>
                     </div>
                   </div>
 
@@ -1122,7 +1128,10 @@
                     <p>Linked List &bull; Recursion</p>
                     <div class="dp-foot">
                       <span>1.5K solved</span>
-                      <button type="button" class="btn-dp-solve" data-open-problem="4">Solve Now</button>
+                      <div class="dp-actions">
+                        <button type="button" class="dp-save-btn" data-save-problem="4" title="Save problem">&#9734; Save</button>
+                        <button type="button" class="btn-dp-solve" data-open-problem="4">Solve Now</button>
+                      </div>
                     </div>
                   </div>
 
@@ -1134,7 +1143,10 @@
                     <p>Tree &bull; BFS</p>
                     <div class="dp-foot">
                       <span>1.2K solved</span>
-                      <button type="button" class="btn-dp-solve" data-open-problem="5">Solve Now</button>
+                      <div class="dp-actions">
+                        <button type="button" class="dp-save-btn" data-save-problem="5" title="Save problem">&#9734; Save</button>
+                        <button type="button" class="btn-dp-solve" data-open-problem="5">Solve Now</button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1297,9 +1309,10 @@
 
                 <form class="mentor-input-row" id="mentor-form">
                   <input type="text" id="mentor-input" placeholder="Ask me anything..." />
-                  <button type="submit" class="mentor-send-btn" aria-label="Send message">
+                  <button type="submit" class="mentor-send-btn" id="mentor-send-btn" aria-label="Send message">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
                   </button>
+                  <button type="button" class="ai-stop-btn hidden" id="mentor-stop-btn" title="Stop generating">&#9632; Stop</button>
                 </form>
               </div>
             </aside>
@@ -1352,10 +1365,11 @@
                       placeholder="Type what you want to learn (e.g. React, Python, DSA, System Design)..."
                       autocomplete="off"
                     />
-                    <button type="submit" class="sp-send-btn" aria-label="Send message to SkillPath AI">
+                    <button type="submit" class="sp-send-btn" id="sp-send-btn" aria-label="Send message to SkillPath AI">
                       <span>Send</span>
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
                     </button>
+                    <button type="button" class="ai-stop-btn hidden" id="sp-stop-btn" title="Stop generating">&#9632; Stop</button>
                   </form>
                 </div>
 
@@ -1479,6 +1493,7 @@
                             <th>Acceptance</th>
                             <th>Difficulty</th>
                             <th>Frequency</th>
+                            <th style="width:86px;">Save</th>
                           </tr>
                         </thead>
                         <tbody id="arena-problem-tbody"></tbody>
@@ -1592,7 +1607,7 @@
 
                 <div class="lc-ide-right">
                   <span class="lc-timer-pill" id="arena-timer" title="Problem stopwatch">00:00</span>
-                  <button type="button" class="lc-ask-ai-btn" data-nav="skillpath" title="Ask SkillPath AI">Ask AI</button>
+                  <button type="button" class="lc-ask-ai-btn" id="arena-ask-ai-btn" title="Ask AI about this problem">Ask AI &#10024;</button>
                 </div>
               </div>
 
@@ -1605,12 +1620,27 @@
                     <button type="button" class="lc-tab" data-desc-tab="editorial">Editorial</button>
                     <button type="button" class="lc-tab" data-desc-tab="solutions">Solutions</button>
                     <button type="button" class="lc-tab" data-desc-tab="submissions">Submissions</button>
+                    <button type="button" class="lc-tab" data-desc-tab="askai">Ask AI &#10024;</button>
                   </div>
 
                   <div class="lc-desc-body" id="arena-desc-content"></div>
                   <div class="lc-desc-body hidden" id="arena-editorial-content"></div>
                   <div class="lc-desc-body hidden" id="arena-solutions-content"></div>
                   <div class="lc-desc-body hidden" id="arena-submissions-content"></div>
+                  <div class="lc-desc-body lc-askai-body hidden" id="arena-askai-content">
+                    <div class="lc-ai-banner" id="arena-ai-context">AI Tutor ready for this problem</div>
+                    <div class="lc-ai-log" id="arena-ai-log"></div>
+                    <div class="lc-ai-chips" id="arena-ai-chips">
+                      <button type="button" class="lc-ai-chip" data-arena-ai-prompt="Give me a step-by-step hint without spoiling full code">Give Hint</button>
+                      <button type="button" class="lc-ai-chip" data-arena-ai-prompt="Check and debug my current code">Debug My Code</button>
+                      <button type="button" class="lc-ai-chip" data-arena-ai-prompt="Explain optimal approach & time/space complexity in Hinglish">Hinglish Explanation</button>
+                    </div>
+                    <form class="lc-ai-form" id="arena-ai-form">
+                      <input type="text" id="arena-ai-input" class="lc-ai-input" placeholder="Ask doubt about this problem or your code..." autocomplete="off" />
+                      <button type="submit" class="lc-ai-send" id="arena-ai-send-btn">Ask</button>
+                      <button type="button" class="ai-stop-btn ide hidden" id="arena-ai-stop-btn" title="Stop generating">&#9632; Stop</button>
+                    </form>
+                  </div>
 
                   <div class="lc-desc-footer">
                     <button type="button" class="lc-react-btn" id="arena-like-btn">
@@ -1619,7 +1649,7 @@
                     </button>
                     <button type="button" class="lc-react-btn" id="arena-star-btn" title="Bookmark problem">
                       <span id="arena-star-icon">&#9734;</span>
-                      <span>Save</span>
+                      <span id="arena-star-label">Save</span>
                     </button>
                   </div>
                 </div>
@@ -1694,18 +1724,24 @@
                 </div>
               </div>
 
-              <!-- Two Separated Primary Sections: Hackathons vs Jobs -->
-              <div class="opp-section-tabs" role="tablist" aria-label="Opportunities sections">
-                <button type="button" class="opp-tab-btn active" id="opp-tab-hackathons" data-opp-tab="hackathons" role="tab" aria-selected="true">
-                  <span class="opp-tab-ico">&#127942;</span>
-                  <span>Hackathons</span>
-                  <span class="opp-tab-count" id="opp-count-hackathons">15 Live</span>
-                </button>
-                <button type="button" class="opp-tab-btn" id="opp-tab-jobs" data-opp-tab="jobs" role="tab" aria-selected="false">
-                  <span class="opp-tab-ico">&#128188;</span>
-                  <span>Jobs &amp; Internships</span>
-                  <span class="opp-tab-count" id="opp-count-jobs">15 Open</span>
-                </button>
+              <!-- Two Separated Primary Sections: Hackathons vs Jobs + Live Sync -->
+              <div class="tf-tabs-row">
+                <div class="opp-section-tabs" role="tablist" aria-label="Opportunities sections" style="margin-bottom:0;">
+                  <button type="button" class="opp-tab-btn active" id="opp-tab-hackathons" data-opp-tab="hackathons" role="tab" aria-selected="true">
+                    <span class="opp-tab-ico">&#127942;</span>
+                    <span>Hackathons</span>
+                    <span class="opp-tab-count" id="opp-count-hackathons">15 Live</span>
+                  </button>
+                  <button type="button" class="opp-tab-btn" id="opp-tab-jobs" data-opp-tab="jobs" role="tab" aria-selected="false">
+                    <span class="opp-tab-ico">&#128188;</span>
+                    <span>Jobs &amp; Internships</span>
+                    <span class="opp-tab-count" id="opp-count-jobs">15 Open</span>
+                  </button>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+                  <span class="opp-result-label" id="opp-live-status" style="margin-left:0;">Auto-syncing live feeds...</span>
+                  <button type="button" class="btn-opp-sec" id="opp-sync-btn" style="flex:0 0 auto;">&#8635; Sync Live Feed</button>
+                </div>
               </div>
 
               <!-- Search + Dynamic Category Filters -->
@@ -1735,6 +1771,7 @@
                 </div>
                 <div class="opp-modal-body" id="opp-modal-body"></div>
                 <div class="opp-modal-foot">
+                  <button type="button" class="opp-save-btn" id="opp-modal-save-btn">&#9734; Save</button>
                   <button type="button" class="btn-opp-sec" id="opp-modal-teamforge">Find Teammates</button>
                   <a href="#" target="_blank" rel="noopener noreferrer" class="btn-opp-pri" id="opp-modal-link">Open Official Link &#8599;</a>
                 </div>
@@ -1753,7 +1790,7 @@
                 </div>
               </div>
 
-              <!-- Three Separated Primary Sections: Opportunity Listing, Your Listings, Create Listing -->
+              <!-- Two Primary Sections: Opportunity Listing & Your Listings (Create Listing lives inside Your Listings) -->
               <div class="tf-tabs-row">
                 <div class="opp-section-tabs" role="tablist" aria-label="TeamForge sections">
                   <button type="button" class="opp-tab-btn active" id="tf-tab-listings" role="tab" aria-selected="true">
@@ -1765,10 +1802,6 @@
                     <span>&#128221;</span>
                     <span>Your Listings</span>
                     <span class="opp-tab-count" id="tf-count-mine">0 Mine</span>
-                  </button>
-                  <button type="button" class="opp-tab-btn" id="tf-tab-create" role="tab" aria-selected="false">
-                    <span>&#10133;</span>
-                    <span id="tf-create-tab-label">Create Listing</span>
                   </button>
                 </div>
               </div>
@@ -1794,17 +1827,18 @@
                 <div class="opp-grid" id="tf-listings-grid"></div>
               </div>
 
-              <!-- Section 2: Your Listings (Manage & Edit Your Created Hackathon Teams Anytime) -->
+              <!-- Section 2: Your Listings (Manage, Edit & Create Hackathon Teams Inside Your Listings) -->
               <div id="tf-mine-panel" class="hidden">
-                <div class="opp-toolbar">
-                  <span class="opp-result-label" id="tf-mine-label" style="margin-left:0;">You have 0 active hackathon listings</span>
-                  <button type="button" class="btn-opp-pri" id="tf-mine-new-btn" style="flex:0 0 auto;">+ Create New Listing</button>
+                <div id="tf-mine-list-wrap">
+                  <div class="opp-toolbar">
+                    <span class="opp-result-label" id="tf-mine-label" style="margin-left:0;">You have 0 active hackathon listings</span>
+                    <button type="button" class="btn-opp-pri" id="tf-mine-new-btn" style="flex:0 0 auto;">+ Create Listing</button>
+                  </div>
+                  <div class="opp-grid" id="tf-mine-grid"></div>
                 </div>
-                <div class="opp-grid" id="tf-mine-grid"></div>
-              </div>
 
-              <!-- Section 3: Create / Edit Listing (Application Form to Recruit Hackathon Teammates) -->
-              <div id="tf-create-panel" class="hidden">
+                <!-- Create / Edit Listing Form (Inside Your Listings) -->
+                <div id="tf-create-panel" class="hidden">
                 <div class="tf-create-card">
                   <div class="tf-create-head">
                     <div>
@@ -1885,11 +1919,12 @@
                     </div>
 
                     <div class="tf-form-actions tf-span-2">
-                      <button type="button" class="btn-opp-sec" id="tf-cancel-create">Back to Opportunity Listing</button>
+                      <button type="button" class="btn-opp-sec" id="tf-cancel-create">Back to Your Listings</button>
                       <button type="submit" class="btn-opp-pri" id="tf-submit-create">Publish Team Listing &rarr;</button>
                     </div>
                   </form>
                 </div>
+              </div>
               </div>
             </div>
 
@@ -2057,6 +2092,16 @@
                       <option value="15px">Large (15px)</option>
                     </select>
                   </div>
+                  <div class="set-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+                    <div>
+                      <strong>Google Gemini API Key (SkillPath AI &amp; Mentor)</strong>
+                      <span id="set-ai-status">Paste your Gemini API key (stored locally in your browser or .env)</span>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                      <input type="password" id="set-gemini-key" class="lc-select" style="flex:1;min-width:210px;" placeholder="AQ... or AIza..." autocomplete="off" />
+                      <button type="button" class="btn-opp-sec" id="set-ai-test-btn" style="flex:0 0 auto;">Test Gemini AI</button>
+                    </div>
+                  </div>
                 </div>
 
                 <div class="dash-widget settings-card">
@@ -2111,28 +2156,36 @@
                 </div>
               </div>
 
-              <div class="profile-layout-grid">
-                <div class="dash-widget profile-summary-card">
-                  <div class="prof-header">
-                    <div class="prof-avatar-lg" id="prof-card-avatar">RS</div>
-                    <div>
-                      <h2 id="prof-card-name">Rohan Sharma</h2>
-                      <p id="prof-card-sub">B.Tech CSE &bull; 3rd Year</p>
-                      <span class="prof-email-txt" id="prof-card-email">rohan@devprep.dev</span>
+              <div class="profile-single-wrap">
+                <div class="dash-widget profile-summary-card" id="prof-summary-card">
+                  <div class="prof-header-bar">
+                    <div class="prof-header">
+                      <div class="prof-avatar-lg" id="prof-card-avatar">RS</div>
+                      <div>
+                        <h2 id="prof-card-name">Rohan Sharma</h2>
+                        <p id="prof-card-sub">B.Tech CSE &bull; 3rd Year</p>
+                        <span class="prof-email-txt" id="prof-card-email">rohan@devprep.dev</span>
+                      </div>
                     </div>
+                    <button type="button" class="btn-opp-pri" id="prof-open-edit-btn" style="flex:0 0 auto;">Edit Profile &#9998;</button>
                   </div>
                   <p class="prof-bio-txt" id="prof-card-bio">Full-stack &amp; AI developer building DSA consistency, open-source tools, and winning hackathon products.</p>
                   <div class="hack-tags" id="prof-card-skills"></div>
                   <div class="opp-specs-grid" id="prof-card-stats"></div>
                   <div class="prof-links-row" id="prof-card-links"></div>
+                  <div class="prof-platforms-section">
+                    <h4>Coding Platforms</h4>
+                    <div class="prof-platforms-list" id="prof-card-platforms"></div>
+                  </div>
                 </div>
 
-                <div class="dash-widget">
+                <div class="dash-widget hidden" id="prof-edit-card">
                   <div class="tf-create-head">
                     <div>
-                      <h2>Edit Profile Details</h2>
+                      <h2>Edit Profile &amp; Coding Platforms</h2>
                       <p>Changes update your sidebar, header, AI greeting, and TeamForge lead name immediately.</p>
                     </div>
+                    <button type="button" class="btn-opp-sec" id="prof-close-edit-btn" style="flex:0 0 auto;">&larr; Back to Profile</button>
                   </div>
                   <form id="prof-edit-form" class="tf-form-grid">
                     <div class="tf-field">
@@ -2160,17 +2213,48 @@
                       <input type="url" id="prof-in-github" placeholder="https://github.com/username" />
                     </div>
                     <div class="tf-field">
+                      <label for="prof-in-x">X (Twitter) Link</label>
+                      <input type="url" id="prof-in-x" placeholder="https://x.com/username" />
+                    </div>
+                    <div class="tf-field">
                       <label for="prof-in-linkedin">LinkedIn Link</label>
                       <input type="url" id="prof-in-linkedin" placeholder="https://linkedin.com/in/username" />
+                    </div>
+                    <div class="tf-field">
+                      <label for="prof-in-portfolio">Portfolio Website Link</label>
+                      <input type="url" id="prof-in-portfolio" placeholder="https://yourportfolio.dev" />
                     </div>
                     <div class="tf-field tf-span-2">
                       <label for="prof-in-bio">Developer Bio</label>
                       <textarea id="prof-in-bio" rows="3"></textarea>
                     </div>
                     <div class="tf-form-actions tf-span-2">
+                      <button type="button" class="btn-opp-sec" id="prof-cancel-edit-btn">Cancel</button>
                       <button type="submit" class="btn-opp-pri">Save Profile &#10003;</button>
                     </div>
                   </form>
+
+                  <div class="prof-plat-builder">
+                    <h3>Add Coding Platforms</h3>
+                    <p>Add LeetCode, Codeforces, CodeChef, HackerRank, GeeksforGeeks, AtCoder, or any coding platform where you solve problems.</p>
+                    <div class="prof-plat-inputs">
+                      <select id="prof-plat-name" class="lc-select">
+                        <option value="LeetCode">LeetCode</option>
+                        <option value="Codeforces">Codeforces</option>
+                        <option value="CodeChef">CodeChef</option>
+                        <option value="HackerRank">HackerRank</option>
+                        <option value="GeeksforGeeks">GeeksforGeeks</option>
+                        <option value="AtCoder">AtCoder</option>
+                        <option value="HackerEarth">HackerEarth</option>
+                        <option value="Kaggle">Kaggle</option>
+                        <option value="Custom">Custom Platform...</option>
+                      </select>
+                      <input type="text" id="prof-plat-custom" class="hidden" placeholder="Platform name (e.g. Coding Ninjas)" />
+                      <input type="text" id="prof-plat-handle" placeholder="Username / Rating / Solved (e.g. 250+ Solved)" />
+                      <input type="url" id="prof-plat-url" placeholder="https://leetcode.com/u/yourname" />
+                      <button type="button" class="btn-opp-pri" id="prof-plat-add-btn" style="flex:0 0 auto;">+ Add Platform</button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
