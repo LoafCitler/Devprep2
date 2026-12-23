@@ -2,7 +2,6 @@
   const SECTION_LABELS = {
     home: "Home",
     dashboard: "Dashboard",
-    features: "Features",
     skillpath: "SkillPath AI",
     arena: "Coding Arena",
     opportunities: "Opportunities",
@@ -14,7 +13,7 @@
     profile: "Profile",
   };
 
-  const PUBLIC_SECTIONS = new Set(["home", "features"]);
+  const PUBLIC_SECTIONS = new Set(["home"]);
   const DASH_PANELS = new Set([
     "dashboard",
     "skillpath",
@@ -36,12 +35,12 @@
   };
 
   const appShell = document.getElementById("app-shell");
+  const dashShell = document.getElementById("dash-shell");
 
   // DOM Elements
   const views = {
     home: document.getElementById("view-home"),
     login: document.getElementById("view-login"),
-    features: document.getElementById("view-features"),
     skillpath: document.getElementById("view-skillpath"),
     arena: document.getElementById("view-arena"),
     opportunities: document.getElementById("view-opportunities"),
@@ -55,6 +54,11 @@
   };
 
   const navButtons = document.querySelectorAll("[data-nav]");
+  const scrollButtons = document.querySelectorAll("[data-scroll-target]");
+  const landingScrollLinks = document.querySelectorAll(".nav-link[data-scroll-target], .mobile-nav-link[data-scroll-target]");
+  const landingBackToTop = document.getElementById("landing-back-to-top");
+  const landingBottomStartBtn = document.getElementById("landing-bottom-start-btn");
+  const landingBottomLoginBtn = document.getElementById("landing-bottom-login-btn");
   const brandHome = document.getElementById("brand-home");
 
   // Header action buttons
@@ -151,6 +155,15 @@
   let toastTimer = null;
   let popupTimer = null;
   let authMode = "login";
+
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
 
   function hasAccess() {
     return state.isFreeUnlocked || state.user !== null;
@@ -268,11 +281,38 @@
     }
   }
 
-  function showView(viewKey) {
+  function setActiveLandingNav(sectionId) {
+    landingScrollLinks.forEach((btn) => {
+      btn.classList.toggle("active", Boolean(sectionId) && btn.getAttribute("data-scroll-target") === sectionId);
+    });
+  }
+
+  function scrollToLandingSection(sectionId) {
+    closeMobileDrawer();
+    closeDashSidebar();
+    hideTopLoginPopup();
+
+    const scrollNow = () => {
+      const targetEl = document.getElementById(sectionId);
+      if (!targetEl) return;
+      setActiveLandingNav(sectionId);
+      targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    if (state.currentView !== "home") {
+      showView("home", { scrollTop: false });
+      requestAnimationFrame(() => requestAnimationFrame(scrollNow));
+      return;
+    }
+
+    scrollNow();
+  }
+
+  function showView(viewKey, { scrollTop = true } = {}) {
     const isDash = DASH_PANELS.has(viewKey);
 
-    // Toggle top-level sections (home, login, features, app-shell)
-    ["home", "login", "features"].forEach((key) => {
+    // Toggle top-level sections (home, login, app-shell)
+    ["home", "login"].forEach((key) => {
       if (views[key]) {
         views[key].classList.toggle("active-view", key === viewKey);
       }
@@ -280,6 +320,10 @@
 
     if (appShell) {
       appShell.classList.toggle("active-view", isDash);
+    }
+
+    if (dashShell) {
+      dashShell.classList.toggle("has-right-sidebar", viewKey === "dashboard");
     }
 
     // Toggle inner dashboard panels (dashboard, skillpath, arena, opportunities, teamforge)
@@ -302,6 +346,10 @@
       }
     });
 
+    if (viewKey !== "home") {
+      setActiveLandingNav(null);
+    }
+
     state.currentView = viewKey;
     if (viewKey === "progress" && typeof renderProgressPanel === "function") renderProgressPanel();
     if (viewKey === "saved" && typeof renderSavedPanel === "function") renderSavedPanel();
@@ -311,7 +359,9 @@
       if (typeof setProfileEditMode === "function") setProfileEditMode(false);
       renderProfilePanel();
     }
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (scrollTop) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }
 
   function setAuthMode(mode) {
@@ -421,7 +471,7 @@
     showToast("Signed out — visitor view restored.");
   }
 
-  // Wire up navigation links (top navbar, mobile drawer, bottom cards, inner CTAs)
+  // Wire up navigation links (inner CTAs, dashboard sidebar, etc.)
   navButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
       const target = btn.getAttribute("data-nav");
@@ -429,8 +479,55 @@
     });
   });
 
+  // Wire up landing page smooth-scroll links (top navbar, mobile drawer, summary cards, footer)
+  scrollButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetId = btn.getAttribute("data-scroll-target");
+      if (targetId) scrollToLandingSection(targetId);
+    });
+  });
+
+  if (landingBackToTop) {
+    landingBackToTop.addEventListener("click", () => {
+      setActiveLandingNav(null);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+
+  if (landingBottomStartBtn) {
+    landingBottomStartBtn.addEventListener("click", () => unlockFreeWebsite("dashboard"));
+  }
+
+  if (landingBottomLoginBtn) {
+    landingBottomLoginBtn.addEventListener("click", () => openLoginPage({ defaultMode: "login" }));
+  }
+
+  // Scroll-spy for top navbar active indicator while browsing the landing page
+  const landingSections = Array.from(document.querySelectorAll(".landing-feature-section[id]"));
+  if (landingSections.length) {
+    const updateLandingScrollSpy = () => {
+      if (state.currentView !== "home") return;
+      const offset = 140;
+      let currentId = null;
+      for (const section of landingSections) {
+        const rect = section.getBoundingClientRect();
+        if (rect.top <= offset && rect.bottom > offset) {
+          currentId = section.id;
+          break;
+        }
+      }
+      if (!currentId && window.scrollY < 260) {
+        setActiveLandingNav(null);
+      } else if (currentId) {
+        setActiveLandingNav(currentId);
+      }
+    };
+    window.addEventListener("scroll", updateLandingScrollSpy, { passive: true });
+  }
+
   brandHome.addEventListener("click", (e) => {
     e.preventDefault();
+    setActiveLandingNav(null);
     navigateTo("home");
   });
 
@@ -479,6 +576,21 @@
     showToast("Password reset link instructions sent to your email.");
   });
 
+  const termsLink = document.getElementById("terms-link");
+  const privacyLink = document.getElementById("privacy-link");
+  if (termsLink) {
+    termsLink.addEventListener("click", (e) => {
+      e.preventDefault();
+      showToast("Terms of Service: DevPrep is free for student learning and collaboration.");
+    });
+  }
+  if (privacyLink) {
+    privacyLink.addEventListener("click", (e) => {
+      e.preventDefault();
+      showToast("Privacy Policy: Your workspace data is stored locally and securely on this server.");
+    });
+  }
+
   async function signInWithProvider(providerName) {
     const res = await apiRequest("/api/auth/demo", { method: "POST", body: {} });
     if (res.ok && res.data?.token) {
@@ -511,7 +623,7 @@
   });
 
   popupFreeBtn.addEventListener("click", () => {
-    const dest = state.pendingSection || "features";
+    const dest = state.pendingSection || "dashboard";
     state.pendingSection = null;
     unlockFreeWebsite(dest);
   });
@@ -586,10 +698,7 @@
   const dashBrandBtn = document.getElementById("dash-brand-btn");
   const dashSidebarLogout = document.getElementById("dash-sidebar-logout");
   const dashTopLogout = document.getElementById("dash-top-logout");
-  const dashNotifBtn = document.getElementById("dash-notif-btn");
-  const dashTopBell = document.getElementById("dash-top-bell");
   const dashThemeToggle = document.getElementById("dash-theme-toggle");
-  const dashSettingsBtn = document.getElementById("dash-settings-btn");
   const dashSearchInput = document.getElementById("dash-search-input");
 
   function applyDarkMode(enabled) {
@@ -637,12 +746,156 @@
   if (dashSidebarLogout) dashSidebarLogout.addEventListener("click", lockOrSignOut);
   if (dashTopLogout) dashTopLogout.addEventListener("click", lockOrSignOut);
 
+  function runGlobalDashboardSearch(rawQuery) {
+    const query = String(rawQuery || "").trim();
+    if (!query) {
+      if (dashSearchInput) dashSearchInput.focus();
+      return;
+    }
+
+    const q = query.toLowerCase();
+
+    // Direct navigation for exact workspace section names
+    const sectionShortcuts = {
+      dashboard: "dashboard",
+      home: "dashboard",
+      skillpath: "skillpath",
+      "skillpath ai": "skillpath",
+      roadmap: "skillpath",
+      arena: "arena",
+      "coding arena": "arena",
+      opportunities: "opportunities",
+      teamforge: "teamforge",
+      progress: "progress",
+      "my progress": "progress",
+      saved: "saved",
+      bookmarks: "saved",
+      notifications: "notifications",
+      settings: "settings",
+      profile: "profile",
+    };
+    if (sectionShortcuts[q]) {
+      navigateTo(sectionShortcuts[q]);
+      return;
+    }
+
+    if (q === "hackathon" || q === "hackathons") {
+      oppState.activeTab = "hackathons";
+      oppState.category = "all";
+      oppState.search = "";
+      if (oppSearchInput) oppSearchInput.value = "";
+      navigateTo("opportunities");
+      renderOpportunities();
+      return;
+    }
+    if (q === "job" || q === "jobs" || q === "internship" || q === "internships") {
+      oppState.activeTab = "jobs";
+      oppState.category = "all";
+      oppState.search = "";
+      if (oppSearchInput) oppSearchInput.value = "";
+      navigateTo("opportunities");
+      renderOpportunities();
+      return;
+    }
+
+    const problemMatches = ARENA_PROBLEMS.filter(
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        p.topics.some((t) => t.toLowerCase().includes(q))
+    ).length;
+    const hackMatches = getActiveHackathons().filter((h) =>
+      `${h.title} ${h.organizer} ${h.summary} ${(h.tags || []).join(" ")}`.toLowerCase().includes(q)
+    ).length;
+    const jobMatches = getActiveJobs().filter((j) =>
+      `${j.title} ${j.company} ${j.summary} ${(j.tags || []).join(" ")}`.toLowerCase().includes(q)
+    ).length;
+    const teamMatches = tfListings.filter((t) =>
+      `${t.hackathon} ${t.project} ${t.lead} ${(t.neededRoles || []).join(" ")} ${(t.skills || []).join(" ")} ${t.description}`
+        .toLowerCase()
+        .includes(q)
+    ).length;
+
+    // Give a small preference to the section currently open and intent keywords
+    const scores = [
+      { key: "arena", count: problemMatches, bonus: (state.currentView === "arena" ? 0.5 : 0) + (/\b(dsa|leetcode|problem|coding|algorithm)\b/.test(q) ? 5 : 0) },
+      { key: "jobs", count: jobMatches, bonus: (state.currentView === "opportunities" && oppState.activeTab === "jobs" ? 0.5 : 0) + (/\b(job|jobs|intern|internship|internships|fresher)\b/.test(q) ? 5 : 0) },
+      { key: "hackathons", count: hackMatches, bonus: (state.currentView === "opportunities" && oppState.activeTab === "hackathons" ? 0.5 : 0) + (/\b(hack|hackathon|hackathons)\b/.test(q) ? 5 : 0) },
+      { key: "teamforge", count: teamMatches, bonus: (state.currentView === "teamforge" ? 0.5 : 0) + (/\b(team|teams|squad|teammate|teamforge)\b/.test(q) ? 5 : 0) },
+    ];
+
+    const best = scores.sort((a, b) => (b.count ? b.count + b.bonus : 0) - (a.count ? a.count + a.bonus : 0))[0];
+    if (!best || best.count === 0) {
+      showToast(`No results found for "${query}"`);
+      return;
+    }
+
+    if (best.key === "arena") {
+      arenaState.searchFilter = query;
+      arenaState.topicFilter = "all";
+      arenaState.diffFilter = "all";
+      arenaState.statusFilter = "all";
+      arenaState.page = 1;
+      if (arenaSearchFilter) arenaSearchFilter.value = query;
+      if (arenaDiffFilter) arenaDiffFilter.value = "all";
+      if (arenaStatusFilter) arenaStatusFilter.value = "all";
+      if (arenaTopicPills) {
+        arenaTopicPills.querySelectorAll("[data-topic]").forEach((b) => {
+          b.classList.toggle("active", b.getAttribute("data-topic") === "all");
+        });
+      }
+      if (arenaState.timerInterval) clearInterval(arenaState.timerInterval);
+      if (arenaWorkspaceView) arenaWorkspaceView.classList.add("hidden");
+      if (arenaProblemsetView) arenaProblemsetView.classList.remove("hidden");
+      navigateTo("arena");
+      renderArenaTable();
+      showToast(`Showing ${problemMatches} Coding Arena ${problemMatches === 1 ? "result" : "results"} for "${query}"`);
+    } else if (best.key === "teamforge") {
+      tfState.search = query;
+      tfState.roleFilter = "all";
+      if (tfSearchInput) tfSearchInput.value = query;
+      if (tfRolePills) {
+        tfRolePills.querySelectorAll("[data-tf-role]").forEach((b) => {
+          b.classList.toggle("active", b.getAttribute("data-tf-role") === "all");
+        });
+      }
+      navigateTo("teamforge");
+      switchTeamForgeTab("listings");
+      renderTeamForgeListings();
+      showToast(`Showing ${teamMatches} TeamForge ${teamMatches === 1 ? "result" : "results"} for "${query}"`);
+    } else {
+      oppState.activeTab = best.key;
+      oppState.category = "all";
+      oppState.search = query;
+      if (oppSearchInput) oppSearchInput.value = query;
+      navigateTo("opportunities");
+      renderOpportunities();
+      const label = best.key === "jobs" ? "Jobs & Internships" : "Hackathons";
+      showToast(`Showing ${best.count} ${label} ${best.count === 1 ? "result" : "results"} for "${query}"`);
+    }
+  }
+
   document.addEventListener("keydown", (e) => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && state.currentView === "dashboard") {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && DASH_PANELS.has(state.currentView)) {
       e.preventDefault();
       if (dashSearchInput) dashSearchInput.focus();
     }
   });
+
+  if (dashSearchInput) {
+    dashSearchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        runGlobalDashboardSearch(dashSearchInput.value);
+      } else if (e.key === "Escape") {
+        dashSearchInput.blur();
+      }
+    });
+  }
+
+  const dashSearchKbd = document.querySelector(".dash-search-box kbd");
+  if (dashSearchKbd && dashSearchInput) {
+    dashSearchKbd.addEventListener("click", () => runGlobalDashboardSearch(dashSearchInput.value));
+  }
 
   // ==================== UNIFIED BILINGUAL CONVERSATIONAL AI AGENT ENGINE ====================
   const KNOWLEDGE_BASE = [
@@ -1645,8 +1898,7 @@
   }
 
   function handleSkillPathOffline(text, firstName, hinglish) {
-
-    // 1. Handle greetings / small talk naturally BEFORE assuming it's a roadmap topic
+    // 1. Handle greetings / small talk naturally before assuming it's a roadmap topic
     if (
       !spState.pendingTopic &&
       /^(hi+|hello+|hey+|hii+|namaste|kya haal|kaise ho|how are you|who are you|what can you do|thanks|thank you|shukriya)\b/i.test(
@@ -2182,11 +2434,11 @@
     arenaCaseDetails.innerHTML = `
       <div class="lc-param-group">
         <label>input =</label>
-        <div class="lc-param-val">${active.label}</div>
+        <div class="lc-param-val">${escapeHtml(active.label)}</div>
       </div>
       <div class="lc-param-group">
         <label>expected =</label>
-        <div class="lc-param-val">${JSON.stringify(active.expected)}</div>
+        <div class="lc-param-val">${escapeHtml(JSON.stringify(active.expected))}</div>
       </div>
     `;
   }
@@ -2303,24 +2555,24 @@
     if (arenaDescContent) {
       arenaDescContent.innerHTML = `
         <div class="lc-desc-head">
-          <h2>${prob.title}</h2>
+          <h2>${escapeHtml(prob.title)}</h2>
           <div class="lc-meta-pills">
-            <span class="lc-diff-badge ${prob.difficulty}">${prob.difficulty}</span>
-            ${prob.topics.map((t) => `<span class="lc-pill-chip">${t}</span>`).join("")}
-            <span class="lc-pill-chip">Acceptance: ${prob.acceptance}</span>
+            <span class="lc-diff-badge ${escapeHtml(prob.difficulty)}">${escapeHtml(prob.difficulty)}</span>
+            ${prob.topics.map((t) => `<span class="lc-pill-chip">${escapeHtml(t)}</span>`).join("")}
+            <span class="lc-pill-chip">Acceptance: ${escapeHtml(prob.acceptance)}</span>
           </div>
         </div>
-        <p style="white-space:pre-line;">${prob.description}</p>
-        ${prob.examples.map((ex, i) => `<div><strong>Example ${i + 1}:</strong><div class="lc-example-box" style="margin-top:6px;">${ex}</div></div>`).join("")}
+        <p style="white-space:pre-line;">${escapeHtml(prob.description)}</p>
+        ${prob.examples.map((ex, i) => `<div><strong>Example ${i + 1}:</strong><div class="lc-example-box" style="margin-top:6px;">${escapeHtml(ex)}</div></div>`).join("")}
         <div>
           <strong>Constraints:</strong>
           <ul class="lc-constraints-list" style="margin-top:6px;">
-            ${prob.constraints.map((c) => `<li>${c}</li>`).join("")}
+            ${prob.constraints.map((c) => `<li>${escapeHtml(c)}</li>`).join("")}
           </ul>
         </div>
         <div class="lc-hint-box">
           <button type="button" class="lc-hint-toggle" id="arena-hint-toggle">Hint 1 &#9662;</button>
-          <div class="lc-hint-text hidden" id="arena-hint-text">${prob.editorial}</div>
+          <div class="lc-hint-text hidden" id="arena-hint-text">${escapeHtml(prob.editorial)}</div>
         </div>
       `;
       const hintToggle = document.getElementById("arena-hint-toggle");
@@ -2333,16 +2585,16 @@
     if (arenaEditorialContent) {
       arenaEditorialContent.innerHTML = `
         <h3>Official Editorial</h3>
-        <p style="white-space:pre-line;">${prob.editorial}</p>
-        <div><strong>Reference (${arenaState.activeLang}):</strong><div class="lc-example-box" style="margin-top:6px;">${prob.solution[arenaState.activeLang]}</div></div>
+        <p style="white-space:pre-line;">${escapeHtml(prob.editorial)}</p>
+        <div><strong>Reference (${escapeHtml(arenaState.activeLang)}):</strong><div class="lc-example-box" style="margin-top:6px;">${escapeHtml(prob.solution[arenaState.activeLang])}</div></div>
       `;
     }
 
     if (arenaSolutionsContent) {
       arenaSolutionsContent.innerHTML = `
-        <h3>Community Solutions (${prob.title})</h3>
-        <div class="lc-sub-row"><strong>Optimal O(N) / Clean Solution (${arenaState.activeLang})</strong><span>Votes: 2.1K</span></div>
-        <div class="lc-example-box">${prob.solution[arenaState.activeLang]}</div>
+        <h3>Community Solutions (${escapeHtml(prob.title)})</h3>
+        <div class="lc-sub-row"><strong>Optimal O(N) / Clean Solution (${escapeHtml(arenaState.activeLang)})</strong><span>Votes: 2.1K</span></div>
+        <div class="lc-example-box">${escapeHtml(prob.solution[arenaState.activeLang])}</div>
       `;
     }
 
@@ -2355,6 +2607,10 @@
 
     const draftKey = `${prob.id}:${arenaState.activeLang}`;
     if (arenaCodeEditor) {
+      if (appSettings.fontSize) {
+        arenaCodeEditor.style.fontSize = appSettings.fontSize;
+        if (arenaLineNumbers) arenaLineNumbers.style.fontSize = appSettings.fontSize;
+      }
       arenaCodeEditor.value = arenaState.codeDrafts[draftKey] || prob.starter[arenaState.activeLang];
       updateLineNumbers();
       updateCursorStatus();
@@ -2389,9 +2645,11 @@
       }
     } else {
       const normalizedUser = code.replace(/\s+/g, "");
-      const normalizedSol = prob.solution[lang].replace(/\s+/g, "");
-      const hasBody = normalizedUser.length > prob.starter[lang].replace(/\s+/g, "").length + 12;
-      const matchesSolution = normalizedUser === normalizedSol || hasBody;
+      const normalizedSol = String(prob.solution?.[lang] || "").replace(/\s+/g, "");
+      const starterLen = String(prob.starter?.[lang] || "").replace(/\s+/g, "").length;
+      const matchesSolution =
+        normalizedUser === normalizedSol ||
+        (normalizedUser.length > starterLen + 12 && !normalizedUser.endsWith("pass;"));
       results = prob.testCases.map((tc, i) => ({
         idx: i + 1,
         label: tc.label,
@@ -2446,9 +2704,9 @@
       arenaResultOutput.innerHTML = `
         <div class="lc-verdict-banner failed">
           <span>Runtime / Syntax Error</span>
-          <span class="lc-verdict-meta">${lang}</span>
+          <span class="lc-verdict-meta">${escapeHtml(lang)}</span>
         </div>
-        <div class="lc-case-box">${compileErr}</div>
+        <div class="lc-case-box">${escapeHtml(compileErr)}</div>
       `;
       return;
     }
@@ -2492,9 +2750,9 @@
           (r) => `
         <div class="lc-case-box">
           <strong style="color:${r.passed ? "#2cbb5d" : "#ef4743"};">Case ${r.idx}: ${r.passed ? "Passed" : "Wrong Answer"}</strong>
-          Input: ${r.label}
-          Output: ${JSON.stringify(r.actual)}
-          Expected: ${JSON.stringify(r.expected)}
+          Input: ${escapeHtml(r.label)}
+          Output: ${escapeHtml(JSON.stringify(r.actual))}
+          Expected: ${escapeHtml(JSON.stringify(r.expected))}
         </div>`
         )
         .join("")}
@@ -2654,9 +2912,16 @@
       updateLineNumbers();
       if (arenaEditorialContent) {
         arenaEditorialContent.innerHTML = `
-          <h3>Optimal Approach</h3>
-          <p style="white-space:pre-line;">${prob.editorial}</p>
-          <div><strong>Reference (${arenaState.activeLang}):</strong><div class="lc-example-box" style="margin-top:6px;">${prob.solution[arenaState.activeLang]}</div></div>
+          <h3>Official Editorial</h3>
+          <p style="white-space:pre-line;">${escapeHtml(prob.editorial)}</p>
+          <div><strong>Reference (${escapeHtml(arenaState.activeLang)}):</strong><div class="lc-example-box" style="margin-top:6px;">${escapeHtml(prob.solution[arenaState.activeLang])}</div></div>
+        `;
+      }
+      if (arenaSolutionsContent) {
+        arenaSolutionsContent.innerHTML = `
+          <h3>Community Solutions (${escapeHtml(prob.title)})</h3>
+          <div class="lc-sub-row"><strong>Optimal O(N) / Clean Solution (${escapeHtml(arenaState.activeLang)})</strong><span>Votes: 2.1K</span></div>
+          <div class="lc-example-box">${escapeHtml(prob.solution[arenaState.activeLang])}</div>
         `;
       }
     });
@@ -2809,33 +3074,33 @@
     if (oppModalSub) oppModalSub.textContent = isHack ? item.organizer : `${item.company} • ${item.location}`;
     if (oppModalBody) {
       oppModalBody.innerHTML = `
-        <p>${item.summary}</p>
+        <p>${escapeHtml(item.summary)}</p>
         <div class="opp-specs-grid">
           <div class="opp-spec-item">
             <span>${isHack ? "Timeline" : "Location / Mode"}</span>
-            <strong>${isHack ? item.timeline : item.location}</strong>
+            <strong>${escapeHtml(isHack ? item.timeline : item.location)}</strong>
           </div>
           <div class="opp-spec-item">
             <span>${isHack ? "Prize Pool" : "Compensation / Stipend"}</span>
-            <strong>${isHack ? item.prize : item.compensation}</strong>
+            <strong>${escapeHtml(isHack ? item.prize : item.compensation)}</strong>
           </div>
           <div class="opp-spec-item">
             <span>${isHack ? "Team Size" : "Experience / Batch"}</span>
-            <strong>${isHack ? item.teamSize : item.experience}</strong>
+            <strong>${escapeHtml(isHack ? item.teamSize : item.experience)}</strong>
           </div>
           <div class="opp-spec-item">
             <span>${isHack ? "Eligibility" : "Role Type"}</span>
-            <strong>${isHack ? item.eligibility : item.type}</strong>
+            <strong>${escapeHtml(isHack ? item.eligibility : item.type)}</strong>
           </div>
         </div>
         <div>
           <strong>Key Details &amp; Highlights:</strong>
           <ul class="opp-highlights-list" style="margin-top:6px;">
-            ${item.highlights.map((h) => `<li>${h}</li>`).join("")}
+            ${(item.highlights || []).map((h) => `<li>${escapeHtml(h)}</li>`).join("")}
           </ul>
         </div>
         <div class="hack-tags">
-          ${item.tags.map((t) => `<span>${t}</span>`).join("")}
+          ${(item.tags || []).map((t) => `<span>${escapeHtml(t)}</span>`).join("")}
         </div>
       `;
     }
@@ -2919,28 +3184,28 @@
       const isSaved = typeof oppSavedMap !== "undefined" && Boolean(oppSavedMap[savedKey]);
       card.innerHTML = `
         <div class="opp-card-top">
-          <span class="opp-org-name">${isHack ? item.organizer : item.company}</span>
-          <span class="opp-status-pill${isHack ? "" : " job"}">${isHack ? `${item.status} • ${item.mode}` : item.type}</span>
+          <span class="opp-org-name">${escapeHtml(isHack ? item.organizer : item.company)}</span>
+          <span class="opp-status-pill${isHack ? "" : " job"}">${escapeHtml(isHack ? `${item.status} • ${item.mode}` : item.type)}</span>
         </div>
-        <h3>${item.title}</h3>
-        <p class="opp-card-desc">${item.summary}</p>
+        <h3>${escapeHtml(item.title)}</h3>
+        <p class="opp-card-desc">${escapeHtml(item.summary)}</p>
         <div class="hack-tags">
-          ${item.tags.map((t) => `<span>${t}</span>`).join("")}
+          ${(item.tags || []).map((t) => `<span>${escapeHtml(t)}</span>`).join("")}
         </div>
         <div class="opp-specs-grid">
           <div class="opp-spec-item">
             <span>${isHack ? "Timeline" : "Location"}</span>
-            <strong>${isHack ? item.timeline : item.location}</strong>
+            <strong>${escapeHtml(isHack ? item.timeline : item.location)}</strong>
           </div>
           <div class="opp-spec-item">
             <span>${isHack ? "Prize Pool" : "Pay / Stipend"}</span>
-            <strong>${isHack ? item.prize : item.compensation}</strong>
+            <strong>${escapeHtml(isHack ? item.prize : item.compensation)}</strong>
           </div>
         </div>
         <div class="opp-card-actions">
           <button type="button" class="opp-save-btn${isSaved ? " saved" : ""}" title="Save bookmark">${isSaved ? "&#9733; Saved" : "&#9734; Save"}</button>
           <button type="button" class="btn-opp-sec">Full Details</button>
-          <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="btn-opp-pri">${item.linkLabel} &#8599;</a>
+          <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="btn-opp-pri">${escapeHtml(item.linkLabel)} &#8599;</a>
         </div>
       `;
       const saveBtn = card.querySelector(".opp-save-btn");
@@ -2979,6 +3244,115 @@
     });
   }
 
+  // Sync live hackathons into Dashboard Featured cards & Upcoming Deadlines
+  function getHackInitials(title) {
+    const words = String(title || "HK").replace(/[^a-zA-Z0-9 ]/g, "").trim().split(/\s+/).filter(Boolean);
+    if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+    return (words[0] || "HK").slice(0, 2).toUpperCase();
+  }
+
+  function parseHackathonDeadline(timeline, allowMonthFallback = true) {
+    const str = String(timeline || "");
+    const matches = [...str.matchAll(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2}),?\s+(\d{4})/gi)];
+    if (matches.length) {
+      const m = matches[matches.length - 1];
+      const dt = new Date(`${m[1]} ${m[2]}, ${m[3]} 00:00:00`);
+      if (!Number.isNaN(dt.getTime())) return dt;
+    }
+    if (allowMonthFallback) {
+      const monthMatches = [...str.matchAll(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{4})/gi)];
+      if (monthMatches.length) {
+        const m = monthMatches[monthMatches.length - 1];
+        const dt = new Date(`${m[1]} 28, ${m[2]} 00:00:00`);
+        if (!Number.isNaN(dt.getTime())) return dt;
+      }
+    }
+    return null;
+  }
+
+  function formatShortDate(dt) {
+    return dt.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  }
+
+  function renderDashboardHackathons() {
+    const hackGrid = document.getElementById("dash-hack-grid");
+    const deadlinesList = document.getElementById("dash-deadlines-list");
+    const allHacks = getActiveHackathons();
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (hackGrid && allHacks.length) {
+      const logoStyles = ["dark", "dark", "light", "ms"];
+      hackGrid.innerHTML = "";
+      allHacks.slice(0, 4).forEach((item, idx) => {
+        const dt = parseHackathonDeadline(item.timeline);
+        const dateLabel = dt ? `Ends: ${formatShortDate(dt)}` : item.timeline || "Open";
+        const pillClass = String(item.status || "").toLowerCase().includes("upcoming") ? "amber" : "green";
+        const card = document.createElement("article");
+        card.className = "dh-card";
+        card.innerHTML = `
+          <div class="dh-top">
+            <span class="dh-logo ${logoStyles[idx % logoStyles.length]}">${escapeHtml(getHackInitials(item.title))}</span>
+            <span class="dh-pill ${pillClass}">${escapeHtml(item.status || "Live Now")}</span>
+          </div>
+          <h3 class="dh-title">${escapeHtml(item.title)}</h3>
+          <p class="dh-tags">${escapeHtml(item.category || "Tech")} &bull; ${escapeHtml(item.mode || "Online")}</p>
+          <p class="dh-meta">${escapeHtml(dateLabel)}</p>
+          <p class="dh-prize">Prize: ${escapeHtml(item.prize || "TBA")}</p>
+          <div class="dh-actions">
+            <button type="button" class="btn-dh-sec dh-view-btn">View Details</button>
+            <button type="button" class="btn-dh-pri dh-team-btn">Find Teammates</button>
+          </div>
+        `;
+        const viewBtn = card.querySelector(".dh-view-btn");
+        if (viewBtn) {
+          viewBtn.addEventListener("click", () => {
+            openOppModal(item, true);
+          });
+        }
+        const teamBtn = card.querySelector(".dh-team-btn");
+        if (teamBtn) {
+          teamBtn.addEventListener("click", () => {
+            navigateTo("teamforge");
+          });
+        }
+        hackGrid.appendChild(card);
+      });
+    }
+
+    if (deadlinesList && allHacks.length) {
+      const dated = allHacks
+        .map((item) => {
+          const dt = parseHackathonDeadline(item.timeline, false);
+          if (!dt) return null;
+          const diffDays = Math.round((dt.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+          if (diffDays < 0) return null;
+          return { item, dt, diffDays };
+        })
+        .filter(Boolean)
+        .sort((a, b) => a.diffDays - b.diffDays)
+        .slice(0, 4);
+
+      if (dated.length) {
+        deadlinesList.innerHTML = "";
+        dated.forEach(({ item, dt, diffDays }) => {
+          const pillCls = diffDays <= 5 ? "red" : diffDays <= 14 ? "orange" : "green";
+          const dayTxt = diffDays === 0 ? "Ends today" : diffDays === 1 ? "1 day left" : `${diffDays} days left`;
+          const row = document.createElement("div");
+          row.className = "dl-row";
+          row.innerHTML = `
+            <div>
+              <strong title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</strong>
+              <span>${escapeHtml(formatShortDate(dt))}</span>
+            </div>
+            <span class="dl-pill ${pillCls}">${escapeHtml(dayTxt)}</span>
+          `;
+          deadlinesList.appendChild(row);
+        });
+      }
+    }
+  }
+
   async function syncLiveOpportunities(forceRefresh = false) {
     if (oppSyncBtn) {
       oppSyncBtn.disabled = true;
@@ -3002,6 +3376,7 @@
           }
           renderOpportunities();
           populateHackathonDatalist();
+          renderDashboardHackathons();
           if (forceRefresh) {
             showToast(
               `Synced ${oppLiveData.hackathons.length} live hackathons & ${oppLiveData.jobs.length} live jobs ✓`
@@ -3185,6 +3560,7 @@
   const tfMineLabel = document.getElementById("tf-mine-label");
   const tfMineNewBtn = document.getElementById("tf-mine-new-btn");
   const tfMineGrid = document.getElementById("tf-mine-grid");
+  const dashTfStatusList = document.getElementById("dash-tf-status-list");
   const tfCreatePanel = document.getElementById("tf-create-panel");
   const tfCreateHeading = document.getElementById("tf-create-heading");
   const tfCreateSub = document.getElementById("tf-create-sub");
@@ -3276,7 +3652,7 @@
     resetCreateFormMode();
     switchTeamForgeTab("mine", true);
     if (tfInHackathon && prefillHackathon) tfInHackathon.value = prefillHackathon;
-    if (tfInLead) tfInLead.value = state.userName || "Rohan Sharma";
+    if (tfInLead) tfInLead.value = (state.user && state.user.name) || (userProfile && userProfile.name) || "Rohan Sharma";
   }
 
   function openTeamForgeEdit(item) {
@@ -3324,10 +3700,95 @@
     if (tfJoinBadge) tfJoinBadge.textContent = item.hackathon;
     if (tfJoinTitle) tfJoinTitle.textContent = `Join ${item.project}`;
     if (tfJoinSub) tfJoinSub.textContent = `Team Lead: ${item.lead} • Looking for: ${item.neededRoles.join(", ")}`;
-    if (tfJoinName) tfJoinName.value = state.userName || "Rohan Sharma";
+    if (tfJoinName) tfJoinName.value = (state.user && state.user.name) || (userProfile && userProfile.name) || "Rohan Sharma";
     if (tfJoinRole) tfJoinRole.value = item.neededRoles[0] || "";
     if (tfJoinNote) tfJoinNote.value = "";
     tfJoinModal.classList.remove("hidden");
+  }
+
+  function getTfStatusInfo(item) {
+    const joined = Math.max(0, Number(item.currentMembers || 0));
+    const max = Math.max(1, Number(item.maxMembers || 4));
+    const remaining = Math.max(0, max - joined);
+    const pct = Math.min(100, Math.round((joined / max) * 100));
+    const requests = Number(item.applicants || 0);
+    let label = "Recruiting";
+    let cls = "open";
+    let shortLabel = `${remaining} left`;
+    if (remaining === 0) {
+      label = "Team Full";
+      cls = "full";
+      shortLabel = "Full";
+    } else if (remaining === 1) {
+      label = "Almost Full";
+      cls = "almost";
+      shortLabel = "1 left";
+    }
+    return { joined, max, remaining, pct, requests, label, cls, shortLabel };
+  }
+
+  function renderDashboardTeamForgeStatus() {
+    if (!dashTfStatusList) return;
+    const mine = tfListings.filter((x) => x.isMine);
+    if (mine.length === 0) {
+      dashTfStatusList.innerHTML = `
+        <div class="dash-tf-empty">
+          <span>No team listings yet.</span>
+          <button type="button" class="dash-tf-create-link" id="dash-tf-empty-btn">+ Add Listing</button>
+        </div>
+      `;
+      const btn = document.getElementById("dash-tf-empty-btn");
+      if (btn) {
+        btn.addEventListener("click", () => {
+          navigateTo("teamforge");
+          openTeamForgeCreate("");
+        });
+      }
+      return;
+    }
+
+    dashTfStatusList.innerHTML = "";
+    mine.slice(0, 2).forEach((item) => {
+      const st = getTfStatusInfo(item);
+      const pillCls = st.remaining === 0 ? "dl-pill" : st.remaining === 1 ? "dl-pill orange" : "dl-pill green";
+      const rolesNeeded = Array.isArray(item.neededRoles) ? item.neededRoles.filter(Boolean) : [];
+      const filledRoles = Array.isArray(item.filledRoles) ? item.filledRoles.filter(Boolean) : [];
+      const slotCount = Math.min(st.max, 8);
+      const slotDots = Array.from({ length: slotCount }, (_, i) =>
+        `<span class="dash-tf-dot${i < st.joined ? "" : " empty"}" title="${i < st.joined ? "Filled spot" : "Open spot"}"></span>`
+      ).join("");
+      const roleChipsHtml =
+        filledRoles.length || rolesNeeded.length
+          ? `<div class="dash-tf-roles">
+              ${filledRoles.map((r) => `<span class="dash-tf-role filled" title="Role filled">&#10003; ${escapeHtml(r)}</span>`).join("")}
+              ${rolesNeeded.map((r) => `<span class="dash-tf-role open" title="Role open">Need: ${escapeHtml(r)}</span>`).join("")}
+            </div>`
+          : "";
+      const row = document.createElement("div");
+      row.className = "dash-tf-row";
+      row.innerHTML = `
+        <div class="dash-tf-row-top">
+          <div class="dash-tf-title-group">
+            <strong title="${escapeHtml(item.project)}">${escapeHtml(item.project)}</strong>
+            <span class="dash-tf-hack" title="${escapeHtml(item.hackathon)}">${escapeHtml(item.hackathon)}</span>
+          </div>
+          <span class="${pillCls}">${escapeHtml(st.shortLabel)}</span>
+        </div>
+        <div class="tf-progress-track">
+          <div class="tf-progress-fill${st.remaining === 0 ? " full" : ""}" style="width:${st.pct}%"></div>
+        </div>
+        <div class="dash-tf-meta">
+          <span class="dash-tf-slots">${slotDots}<span>${st.joined}/${st.max} joined &bull; ${st.remaining} left</span></span>
+          <span>${st.requests} req</span>
+        </div>
+        ${roleChipsHtml}
+      `;
+      row.addEventListener("click", () => {
+        navigateTo("teamforge");
+        switchTeamForgeTab("mine");
+      });
+      dashTfStatusList.appendChild(row);
+    });
   }
 
   function createTfCard(item) {
@@ -3337,28 +3798,28 @@
     card.className = "opp-card-rich";
     card.innerHTML = `
       <div class="opp-card-top">
-        <span class="tf-hack-banner">${item.hackathon}</span>
+        <span class="tf-hack-banner">${escapeHtml(item.hackathon)}</span>
         ${
           item.isMine
             ? `<span class="tf-mine-badge">Your Listing &bull; ${item.currentMembers}/${item.maxMembers}</span>`
             : `<span class="opp-status-pill">${item.currentMembers} / ${item.maxMembers} Members</span>`
         }
       </div>
-      <h3>${item.project}</h3>
-      <div class="opp-org-name">Team Lead: ${item.lead} &bull; ${item.mode} &bull; ${spotsLeft > 0 ? `Needs ${spotsLeft} more` : "Team Full"}${item.updatedAt ? ` &bull; Edited ${item.updatedAt}` : ""}</div>
-      <p class="opp-card-desc">${item.description}</p>
+      <h3>${escapeHtml(item.project)}</h3>
+      <div class="opp-org-name">Team Lead: ${escapeHtml(item.lead)} &bull; ${escapeHtml(item.mode)} &bull; ${spotsLeft > 0 ? `Needs ${spotsLeft} more` : "Team Full"}${item.updatedAt ? ` &bull; Edited ${escapeHtml(item.updatedAt)}` : ""}</div>
+      <p class="opp-card-desc">${escapeHtml(item.description)}</p>
       <div class="hack-tags">
-        ${item.neededRoles.map((r) => `<span class="tf-role-chip">Need: ${r}</span>`).join("")}
-        ${item.skills.map((s) => `<span>${s}</span>`).join("")}
+        ${(item.neededRoles || []).map((r) => `<span class="tf-role-chip">Need: ${escapeHtml(r)}</span>`).join("")}
+        ${(item.skills || []).map((s) => `<span>${escapeHtml(s)}</span>`).join("")}
       </div>
       <div class="opp-specs-grid">
         <div class="opp-spec-item">
           <span>Deadline</span>
-          <strong>${item.deadline}</strong>
+          <strong>${escapeHtml(item.deadline)}</strong>
         </div>
         <div class="opp-spec-item">
           <span>Contact / Applicants</span>
-          <strong>${item.contact || "Direct Apply"} (${item.applicants || 0} req)</strong>
+          <strong>${escapeHtml(item.contact || "Direct Apply")} (${item.applicants || 0} req)</strong>
         </div>
       </div>
       <div class="opp-card-actions">
@@ -3413,18 +3874,23 @@
   function renderTeamForgeMine() {
     const mine = tfListings.filter((x) => x.isMine);
     if (tfCountMine) tfCountMine.textContent = `${mine.length} Mine`;
+    if (tfMineNewBtn) tfMineNewBtn.classList.toggle("hidden", mine.length === 0);
     if (tfMineLabel) {
       tfMineLabel.textContent = `You have ${mine.length} active hackathon ${mine.length === 1 ? "listing" : "listings"} (edit or delete anytime)`;
     }
+    renderDashboardTeamForgeStatus();
     if (!tfMineGrid) return;
 
     tfMineGrid.innerHTML = "";
     if (mine.length === 0) {
       tfMineGrid.innerHTML = `
-        <div class="dash-widget" style="grid-column:1/-1;text-align:center;padding:30px;">
-          <h3 style="margin-bottom:6px;">No Hackathon Listings Created Yet</h3>
-          <p style="margin-bottom:14px;">Create your first hackathon team listing so other developers &amp; designers can join your squad.</p>
-          <button type="button" class="btn-opp-pri" id="tf-empty-create-btn" style="display:inline-flex;">+ Create Your First Listing</button>
+        <div class="dash-widget tf-empty-card">
+          <span class="tf-empty-ico" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          </span>
+          <h3>No Hackathon Listings Created Yet</h3>
+          <p>Create your first hackathon team listing so other developers &amp; designers can join your squad.</p>
+          <button type="button" class="btn-opp-pri" id="tf-empty-create-btn">+ Create Your First Listing</button>
         </div>
       `;
       const emptyBtn = document.getElementById("tf-empty-create-btn");
@@ -3755,13 +4221,6 @@
     badge.textContent = String(probCount + oppCount);
   }
 
-  // Hook into Coding Arena Star button so Saved counter stays synced
-  if (arenaStarBtn) {
-    arenaStarBtn.addEventListener("click", () => {
-      setTimeout(updateSavedBadge, 0);
-    });
-  }
-
   // 1. MY PROGRESS PANEL
   const progKpiGrid = document.getElementById("prog-kpi-grid");
   const progTopicBars = document.getElementById("prog-topic-bars");
@@ -3933,17 +4392,17 @@
       card.className = "opp-card-rich";
       card.innerHTML = `
         <div class="opp-card-top">
-          <span class="tf-hack-banner">${item.badge}</span>
+          <span class="tf-hack-banner">${escapeHtml(item.badge)}</span>
           <span class="opp-status-pill">${item.kind === "problem" ? "Problem" : item.kind === "hackathon" ? "Hackathon" : "Job"}</span>
         </div>
-        <h3>${item.title}</h3>
-        <p class="opp-card-desc">${item.desc}</p>
+        <h3>${escapeHtml(item.title)}</h3>
+        <p class="opp-card-desc">${escapeHtml(item.desc)}</p>
         <div class="opp-card-actions">
           <button type="button" class="btn-opp-sec saved-rem-btn">Remove</button>
           ${
             item.kind === "problem"
               ? `<button type="button" class="btn-opp-pri saved-open-btn">Solve in IDE &rarr;</button>`
-              : `<a href="${item.url}" target="_blank" rel="noopener noreferrer" class="btn-opp-pri">Open Link &#8599;</a>`
+              : `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="btn-opp-pri">Open Link &#8599;</a>`
           }
         </div>
       `;
@@ -4034,9 +4493,9 @@
       row.className = `notif-card${n.unread ? " unread" : ""}`;
       row.innerHTML = `
         <div class="notif-main">
-          <h4>${n.title}</h4>
-          <p>${n.desc}</p>
-          <span class="notif-time">${n.time} ${n.unread ? "• Unread" : "• Read"}</span>
+          <h4>${escapeHtml(n.title)}</h4>
+          <p>${escapeHtml(n.desc)}</p>
+          <span class="notif-time">${escapeHtml(n.time)} ${n.unread ? "• Unread" : "• Read"}</span>
         </div>
         <div class="notif-actions">
           ${n.unread ? `<button type="button" class="btn-opp-sec notif-read-btn" style="padding:7px 12px;">Mark Read</button>` : ""}
@@ -4107,8 +4566,12 @@
   const setSaveBtn = document.getElementById("set-save-btn");
 
   function applySettingsToWorkspace() {
-    if (arenaCodeEditor && appSettings.fontSize) {
-      arenaCodeEditor.style.fontSize = appSettings.fontSize;
+    const fs = appSettings.fontSize || "13.5px";
+    if (arenaCodeEditor) {
+      arenaCodeEditor.style.fontSize = fs;
+    }
+    if (arenaLineNumbers) {
+      arenaLineNumbers.style.fontSize = fs;
     }
     if (appSettings.defaultLang) {
       arenaState.activeLang = appSettings.defaultLang;
@@ -4129,6 +4592,33 @@
   if (setDarkToggle) {
     setDarkToggle.addEventListener("change", (e) => {
       applyDarkMode(Boolean(e.target.checked));
+    });
+  }
+
+  function persistQuickSetting() {
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(appSettings));
+    } catch (_) {}
+    if (authToken) {
+      apiRequest("/api/settings", { method: "PUT", body: appSettings });
+    }
+  }
+
+  if (setFontSize) {
+    setFontSize.addEventListener("change", (e) => {
+      appSettings.fontSize = e.target.value || "13.5px";
+      applySettingsToWorkspace();
+      persistQuickSetting();
+      showToast(`Editor font size updated to ${appSettings.fontSize} ✓`);
+    });
+  }
+
+  if (setDefaultLang) {
+    setDefaultLang.addEventListener("change", (e) => {
+      appSettings.defaultLang = e.target.value || "javascript";
+      applySettingsToWorkspace();
+      persistQuickSetting();
+      showToast(`Default IDE language set to ${appSettings.defaultLang} ✓`);
     });
   }
 
@@ -4248,7 +4738,7 @@
 
     if (profCardSkills) {
       const skills = (userProfile.skills || "").split(",").map((s) => s.trim()).filter(Boolean);
-      profCardSkills.innerHTML = skills.map((s) => `<span>${s}</span>`).join("");
+      profCardSkills.innerHTML = skills.map((s) => `<span>${escapeHtml(s)}</span>`).join("");
     }
 
     if (profCardStats) {
@@ -4256,7 +4746,7 @@
       const myTeams = tfListings.filter((x) => x.isMine).length;
       profCardStats.innerHTML = `
         <div class="opp-spec-item"><span>DSA Solved</span><strong>${solved} / ${ARENA_PROBLEMS.length}</strong></div>
-        <div class="opp-spec-item"><span>Goal Track</span><strong>${userProfile.track || "Placements"}</strong></div>
+        <div class="opp-spec-item"><span>Goal Track</span><strong>${escapeHtml(userProfile.track || "Placements")}</strong></div>
         <div class="opp-spec-item"><span>Your Teams</span><strong>${myTeams} Active</strong></div>
         <div class="opp-spec-item"><span>Profile Mode</span><strong>${appSettings.publicProfile ? "Public" : "Private"}</strong></div>
       `;
@@ -4264,10 +4754,10 @@
 
     if (profCardLinks) {
       profCardLinks.innerHTML = `
-        ${userProfile.github ? `<a href="${userProfile.github}" target="_blank" rel="noopener noreferrer" class="btn-opp-sec" style="flex:0 0 auto;">GitHub &#8599;</a>` : ""}
-        ${userProfile.xUrl ? `<a href="${userProfile.xUrl}" target="_blank" rel="noopener noreferrer" class="btn-opp-sec" style="flex:0 0 auto;">X (Twitter) &#8599;</a>` : ""}
-        ${userProfile.linkedin ? `<a href="${userProfile.linkedin}" target="_blank" rel="noopener noreferrer" class="btn-opp-sec" style="flex:0 0 auto;">LinkedIn &#8599;</a>` : ""}
-        ${userProfile.portfolio ? `<a href="${userProfile.portfolio}" target="_blank" rel="noopener noreferrer" class="btn-opp-pri" style="flex:0 0 auto;">Portfolio &#8599;</a>` : ""}
+        ${userProfile.github ? `<a href="${escapeHtml(userProfile.github)}" target="_blank" rel="noopener noreferrer" class="btn-opp-sec" style="flex:0 0 auto;">GitHub &#8599;</a>` : ""}
+        ${userProfile.xUrl ? `<a href="${escapeHtml(userProfile.xUrl)}" target="_blank" rel="noopener noreferrer" class="btn-opp-sec" style="flex:0 0 auto;">X (Twitter) &#8599;</a>` : ""}
+        ${userProfile.linkedin ? `<a href="${escapeHtml(userProfile.linkedin)}" target="_blank" rel="noopener noreferrer" class="btn-opp-sec" style="flex:0 0 auto;">LinkedIn &#8599;</a>` : ""}
+        ${userProfile.portfolio ? `<a href="${escapeHtml(userProfile.portfolio)}" target="_blank" rel="noopener noreferrer" class="btn-opp-pri" style="flex:0 0 auto;">Portfolio &#8599;</a>` : ""}
       `;
     }
 
@@ -4282,11 +4772,11 @@
           row.className = "prof-plat-row";
           row.innerHTML = `
             <div class="prof-plat-meta">
-              <strong>${plat.name}</strong>
-              <span>${plat.handle || "Active Coder"}</span>
+              <strong>${escapeHtml(plat.name)}</strong>
+              <span>${escapeHtml(plat.handle || "Active Coder")}</span>
             </div>
             <div class="prof-plat-acts">
-              ${plat.url ? `<a href="${plat.url}" target="_blank" rel="noopener noreferrer" class="btn-opp-sec" style="flex:0 0 auto;padding:5px 10px;">Profile &#8599;</a>` : ""}
+              ${plat.url ? `<a href="${escapeHtml(plat.url)}" target="_blank" rel="noopener noreferrer" class="btn-opp-sec" style="flex:0 0 auto;padding:5px 10px;">Profile &#8599;</a>` : ""}
               <button type="button" class="prof-plat-del" title="Remove platform">&times;</button>
             </div>
           `;
@@ -4483,7 +4973,187 @@
     }
   }
 
+  // ==================== CUSTOM ROUNDED DROPDOWNS ====================
+  function initCustomSelects() {
+    const selects = document.querySelectorAll("select.lc-select, .tf-field select, select.lc-ide-select");
+    const openWraps = new Set();
+    const nativeValueDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
+
+    function closeAll(exceptWrap = null) {
+      openWraps.forEach((w) => {
+        if (w !== exceptWrap) {
+          w.classList.remove("open", "open-up", "align-right");
+          const btn = w.querySelector(".dp-select-trigger");
+          if (btn) btn.setAttribute("aria-expanded", "false");
+          openWraps.delete(w);
+        }
+      });
+    }
+
+    selects.forEach((sel) => {
+      if (sel.dataset.customEnhanced === "1") return;
+      sel.dataset.customEnhanced = "1";
+
+      const wrap = document.createElement("div");
+      wrap.className = "dp-select-wrap";
+      if (sel.closest(".tf-field")) wrap.classList.add("full");
+      if (sel.classList.contains("lc-page-size")) wrap.classList.add("compact");
+      if (sel.classList.contains("lc-ide-select")) wrap.classList.add("ide");
+
+      const trigger = document.createElement("button");
+      trigger.type = "button";
+      trigger.className = "dp-select-trigger";
+      trigger.setAttribute("aria-haspopup", "listbox");
+      trigger.setAttribute("aria-expanded", "false");
+      if (sel.getAttribute("aria-label")) {
+        trigger.setAttribute("aria-label", sel.getAttribute("aria-label"));
+      }
+
+      const labelSpan = document.createElement("span");
+      labelSpan.className = "dp-select-label";
+
+      const chev = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      chev.setAttribute("class", "dp-select-chevron");
+      chev.setAttribute("viewBox", "0 0 24 24");
+      chev.setAttribute("fill", "none");
+      chev.setAttribute("stroke", "currentColor");
+      chev.setAttribute("stroke-width", "2.2");
+      chev.setAttribute("stroke-linecap", "round");
+      chev.setAttribute("stroke-linejoin", "round");
+      chev.setAttribute("aria-hidden", "true");
+      chev.innerHTML = '<polyline points="6 9 12 15 18 9"></polyline>';
+
+      trigger.appendChild(labelSpan);
+      trigger.appendChild(chev);
+
+      const menu = document.createElement("div");
+      menu.className = "dp-select-menu";
+      menu.setAttribute("role", "listbox");
+
+      sel.parentNode.insertBefore(wrap, sel);
+      wrap.appendChild(sel);
+      wrap.appendChild(trigger);
+      wrap.appendChild(menu);
+      sel.classList.add("dp-native-select");
+      sel.tabIndex = -1;
+
+      function syncDropdown() {
+        const curVal = nativeValueDesc ? nativeValueDesc.get.call(sel) : sel.value;
+        const selectedOpt = sel.options[sel.selectedIndex] || sel.options[0];
+        labelSpan.textContent = selectedOpt ? selectedOpt.textContent : "";
+
+        menu.innerHTML = "";
+        Array.from(sel.options).forEach((opt) => {
+          const item = document.createElement("button");
+          item.type = "button";
+          item.className = `dp-select-option${opt.value === curVal ? " selected" : ""}`;
+          item.setAttribute("role", "option");
+          item.setAttribute("aria-selected", String(opt.value === curVal));
+          item.dataset.value = opt.value;
+          item.innerHTML = `<span>${escapeHtml(opt.textContent)}</span><span class="dp-select-check" aria-hidden="true">&#10003;</span>`;
+          item.addEventListener("click", () => {
+            if (nativeValueDesc) nativeValueDesc.set.call(sel, opt.value);
+            else sel.value = opt.value;
+            syncDropdown();
+            sel.dispatchEvent(new Event("change", { bubbles: true }));
+            closeAll();
+            trigger.focus();
+          });
+          menu.appendChild(item);
+        });
+      }
+
+      if (nativeValueDesc) {
+        Object.defineProperty(sel, "value", {
+          configurable: true,
+          get() {
+            return nativeValueDesc.get.call(this);
+          },
+          set(v) {
+            nativeValueDesc.set.call(this, v);
+            syncDropdown();
+          },
+        });
+      }
+
+      function positionMenu() {
+        const rect = trigger.getBoundingClientRect();
+        const estHeight = Math.min(240, sel.options.length * 34 + 14);
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const spaceAbove = rect.top;
+        wrap.classList.toggle("open-up", spaceBelow < estHeight + 16 && spaceAbove > spaceBelow);
+        const menuW = Math.max(rect.width, 180);
+        wrap.classList.toggle("align-right", rect.left + menuW > window.innerWidth - 12);
+      }
+
+      function toggleOpen() {
+        const willOpen = !wrap.classList.contains("open");
+        closeAll(wrap);
+        if (willOpen) {
+          syncDropdown();
+          positionMenu();
+          wrap.classList.add("open");
+          trigger.setAttribute("aria-expanded", "true");
+          openWraps.add(wrap);
+        } else {
+          closeAll();
+        }
+      }
+
+      trigger.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleOpen();
+      });
+
+      trigger.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeAll();
+          return;
+        }
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          if (!wrap.classList.contains("open")) {
+            toggleOpen();
+            return;
+          }
+          const opts = Array.from(menu.querySelectorAll(".dp-select-option"));
+          if (!opts.length) return;
+          const activeIdx = opts.findIndex((o) => o.classList.contains("focused") || o.classList.contains("selected"));
+          const nextIdx =
+            e.key === "ArrowDown"
+              ? (activeIdx + 1) % opts.length
+              : (activeIdx - 1 + opts.length) % opts.length;
+          opts.forEach((o, i) => o.classList.toggle("focused", i === nextIdx));
+          opts[nextIdx].scrollIntoView({ block: "nearest" });
+        } else if ((e.key === "Enter" || e.key === " ") && wrap.classList.contains("open")) {
+          const focused = menu.querySelector(".dp-select-option.focused");
+          if (focused) {
+            e.preventDefault();
+            focused.click();
+          }
+        }
+      });
+
+      sel.addEventListener("change", syncDropdown);
+      if (sel.form) {
+        sel.form.addEventListener("reset", () => setTimeout(syncDropdown, 0));
+      }
+      const mo = new MutationObserver(syncDropdown);
+      mo.observe(sel, { childList: true, subtree: true, attributes: true });
+      syncDropdown();
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".dp-select-wrap")) closeAll();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeAll();
+    });
+  }
+
   // Initialize UI
+  initCustomSelects();
   applySettingsToWorkspace();
   syncProfileHeader();
   syncAccessUI();
@@ -4491,6 +5161,7 @@
   syncHomeProblemSaveButtons();
   renderArenaTable();
   renderOpportunities();
+  renderDashboardHackathons();
   syncLiveOpportunities(false);
   populateHackathonDatalist();
   renderTeamForgeListings();

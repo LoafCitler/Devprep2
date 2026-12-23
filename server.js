@@ -9,6 +9,7 @@ const {
   verifyPassword,
   generateToken,
   safeParseJson,
+  DEFAULT_SETTINGS,
   seedUserDefaults,
   ensureDemoUser,
   serializeUser,
@@ -201,7 +202,7 @@ const MIME_TYPES = {
   ".ico": "image/x-icon",
 };
 
-// In-memory conversation history per sessionId (last 15 turns)
+// In-memory conversation history per sessionId (last 12 entries / 6 turns)
 const sessionMemory = new Map();
 
 const DEVPREP_SYSTEM_PROMPT = `You are DevPrep AI, a fast, helpful mentor for student developers.
@@ -751,7 +752,7 @@ const server = http.createServer(async (req, res) => {
           hashPassword(password),
           college,
           JSON.stringify([{ name: "LeetCode", handle: "Getting Started", url: "https://leetcode.com" }]),
-          JSON.stringify({ defaultLang: "javascript", fontSize: "13.5px", alertHack: true, alertTeam: true, publicProfile: true })
+          JSON.stringify(DEFAULT_SETTINGS)
         );
       const userRow = db.prepare("SELECT * FROM users WHERE id = ?").get(info.lastInsertRowid);
       seedUserDefaults(userRow.id);
@@ -1116,10 +1117,18 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  const BLOCKED_FILES = new Set(["/server.js", "/db.js", "/devprep.db", "/devprep.db-shm", "/devprep.db-wal"]);
   const safePath = urlPath === "/" ? "/index.html" : urlPath;
-  const fullPath = path.join(ROOT, path.normalize(safePath));
+  const normalizedRel = path.posix.normalize(safePath);
+  const segments = normalizedRel.split("/").filter(Boolean);
+  const hasHiddenSegment = segments.some((seg) => seg.startsWith("."));
+  const fullPath = path.resolve(ROOT, `.${normalizedRel}`);
 
-  if (!fullPath.startsWith(ROOT)) {
+  if (
+    hasHiddenSegment ||
+    BLOCKED_FILES.has(normalizedRel.toLowerCase()) ||
+    !(fullPath === ROOT || fullPath.startsWith(ROOT + path.sep))
+  ) {
     res.writeHead(403);
     res.end("Forbidden");
     return;
